@@ -15225,6 +15225,124 @@ public:
 </div>""",
     },
 
+    "reorder-list": {
+        "type": "链表指针",
+        "difficulty": "中等",
+        "frontend_id": "143",
+        "title": "重排链表",
+        "time_complexity": "O(n)",
+        "space_complexity": "O(1)（仅指针操作；若用栈或数组存后半段为 O(n)）",
+        "description": """<p>给定单链表 <code>L</code> 的头节点 <code>head</code>。原链表表示为：</p>
+<p><code>L<sub>0</sub> → L<sub>1</sub> → … → L<sub>n-1</sub> → L<sub>n</sub></code></p>
+<p>请重新排列为：<code>L<sub>0</sub> → L<sub>n</sub> → L<sub>1</sub> → L<sub>n-1</sub> → L<sub>2</sub> → L<sub>n-2</sub> → …</code></p>
+<p><strong>不能</strong>只改节点值，须实际调整指针；<strong>原地修改</strong>，不返回新头（头节点位置不变）。</p>
+<p>链表长度 <code>[1, 5×10<sup>4</sup>]</code>，<code>1 ≤ node.val ≤ 1000</code>。</p>""",
+        "examples": """<div class="example-block">
+    <h4>示例 1</h4>
+    <div class="example-input">输入：head = [1,2,3,4]</div>
+    <div class="example-output">输出：[1,4,2,3]</div>
+    <div class="example-explain"><code>1→4→2→3</code>，首尾向内交替插入。</div>
+</div>
+<div class="example-block">
+    <h4>示例 2</h4>
+    <div class="example-input">输入：head = [1,2,3,4,5]</div>
+    <div class="example-output">输出：[1,5,2,4,3]</div>
+    <div class="example-explain">中间节点 <code>3</code> 落在新链尾部。</div>
+</div>""",
+        "var_semantics": """<table class="var-table">
+    <thead><tr><th>变量</th><th>类型</th><th>语义（三句法）</th></tr></thead>
+    <tbody>
+    <tr><td><code>slow</code> / <code>fast</code></td><td>ListNode*</td><td><b>定义</b>：快慢指针，定位「前半段」最后一个节点（切分点）<br><b>维护</b>：<code>fast</code> 每次走 2 步、<code>slow</code> 走 1 步；循环条件 <code>fast->next && fast->next->next</code> 结束时 <code>slow</code> 恰在前半尾<br><b>更新</b>：循环内同步推进；结束后 <code>slow->next</code> 为后半段头</td></tr>
+    <tr><td>后半段头 <code>second</code></td><td>ListNode*</td><td><b>定义</b>：切分后原链表后一半的第一个节点（可能 1 个或若干个）<br><b>维护</b>：保存于 <code>second = slow->next</code> 后执行 <code>slow->next = nullptr</code> 断开，避免合并时走回前段<br><b>更新</b>：断链后对 <code>second</code> 为起点的子链做原地反转，得到 <code>rev</code></td></tr>
+    <tr><td>反转后 <code>rev</code>（或迭代中的 <code>prev</code>）</td><td>ListNode*</td><td><b>定义</b>：后半段子链反转后的头节点，值序为 <code>L<sub>n</sub>, L<sub>n-1</sub>, …</code><br><b>维护</b>：经典三指针翻转 <code>prev/cur/nxt</code>；结束时 <code>prev</code> 即 <code>rev</code><br><b>更新</b>：子链长度 ≤ ⌈n/2⌉，总仍为 O(n)</td></tr>
+    <tr><td>合并 <code>first</code> / <code>second</code></td><td>ListNode*</td><td><b>定义</b>：<code>first</code> 指向前半段当前「槽位」节点，<code>second</code> 指向已反转后半段待插入的节点<br><b>维护</b>：每轮先接上后半节点，再把原 <code>first->next</code> 接到其后；交替直到后半用尽<br><b>更新</b>：<code>t1=first->next; t2=second->next; first->next=second; second->next=t1; first=t1; second=t2</code></td></tr>
+    </tbody>
+</table>""",
+        "thinking_steps": """<p class="thinking-step">1. 暴力：把节点值或节点引用放进数组，按下标重排再串起来——O(n) 时间但 O(n) 额外空间，且不够「链表味」；题目期望 O(1) 空间指针技巧。</p>
+<p class="thinking-step">2. 重复在哪里？若从头部反复「找倒数第 k 个」再 splice，每次要扫半条链，整体 O(n²)；真正重复的是「分成前后两半、后半倒序、再拉链」这三步固定模式，每步只扫一遍。</p>
+<p class="thinking-step">3. 观察目标形态：总是从两端向中间收拢。自然想法——<strong>前半保持原序</strong>、<strong>后半反序</strong>，再像拉链那样每次取前半 1 个、后半 1 个。例 <code>[1,2,3,4,5]</code> 拆成 <code>[1,2,3]</code> 与 <code>[4,5]</code>，后半反为 <code>[5,4]</code>，合并得 <code>1,5,2,4,3</code>。</p>
+<p class="thinking-step">4. 找中点：与「删除链表中点」同型快慢针；注意奇偶长时 <code>slow</code> 停在前半尾巴（奇数时中间节点留在前半，合并后自然落在末尾）。</p>
+<p class="thinking-step">5. 合并时须先缓存 <code>first->next</code> 与 <code>second->next</code> 再改链，否则后半的下一次起点被覆盖。</p>""",
+        "code_steps": """<p class="code-step">1. 若 <code>head</code> 为空或单节点，直接返回</p>
+<p class="code-step">2. 快慢找中：<code>slow=fast=head</code>，<code>while (fast->next && fast->next->next)</code> 推进</p>
+<p class="code-step">3. <code>second = slow->next</code>，<code>slow->next = nullptr</code> 截断</p>
+<p class="code-step">4. 反转以 <code>second</code> 开头的子链，得到头 <code>rev</code></p>
+<p class="code-step">5. <code>first=head</code>，<code>second=rev</code>；<code>while (second)</code> 交替拉链更新指针</p>""",
+        "code_python": """class Solution:
+    def reorderList(self, head: Optional[ListNode]) -> None:
+        if not head or not head.next:
+            return
+        slow, fast = head, head
+        while fast.next and fast.next.next:
+            slow = slow.next
+            fast = fast.next.next
+        second = slow.next
+        slow.next = None
+        prev = None
+        while second:
+            nxt = second.next
+            second.next = prev
+            prev = second
+            second = nxt
+        first, second = head, prev
+        while second:
+            t1, t2 = first.next, second.next
+            first.next = second
+            second.next = t1
+            first, second = t1, t2""",
+        "code_cpp": """class Solution {
+public:
+    void reorderList(ListNode* head) {
+        if (!head || !head->next) return;
+        ListNode* slow = head;
+        ListNode* fast = head;
+        while (fast->next && fast->next->next) {
+            slow = slow->next;
+            fast = fast->next->next;
+        }
+        ListNode* second = slow->next;
+        slow->next = nullptr;
+        ListNode* prev = nullptr;
+        while (second) {
+            ListNode* nxt = second->next;
+            second->next = prev;
+            prev = second;
+            second = nxt;
+        }
+        ListNode* first = head;
+        second = prev;
+        while (second) {
+            ListNode* t1 = first->next;
+            ListNode* t2 = second->next;
+            first->next = second;
+            second->next = t1;
+            first = t1;
+            second = t2;
+        }
+    }
+};
+// 时间 O(n)，空间 O(1)""",
+        "pitfalls": """<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 切分后忘记 <code>slow->next = nullptr</code>：前半尾仍指向旧后半，反转或合并时会形成环或错乱。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 合并时直接 <code>first->next = second</code> 而未保存 <code>first->next</code>，下一半段起点丢失，链被截断。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 找中点循环条件写成 <code>while (fast && fast->next)</code> 时，偶数长度下 <code>slow</code> 会落在左中点而非前半末尾，仍可工作但需与「谁保留中间节点」一致；推荐 <code>fast->next && fast->next->next</code> 使奇数链中间点留在前半。</p>""",
+        "edge_cases": """<div class="edge-case">
+    <div class="edge-label">Case 1：两节点</div>
+    <code>[1,2] → [1,2]</code>（交替即原序）
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 2：偶数官方样例</div>
+    <code>[1,2,3,4] → [1,4,2,3]</code>（示例 1）
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 3：奇数官方样例</div>
+    <code>[1,2,3,4,5] → [1,5,2,4,3]</code>（示例 2，<code>3</code> 在末尾）
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 4：单节点</div>
+    <code>[1] → [1]</code>（应立即返回）
+</div>""",
+    },
+
     "word-break": {
         "type": "一维DP",
         "difficulty": "中等",

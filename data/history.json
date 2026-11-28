@@ -1048,5 +1048,12 @@
     "title": "环形链表 II",
     "type": "链表指针",
     "difficulty": "中等"
+  },
+  {
+    "date": "2026-11-28",
+    "slug": "reorder-list",
+    "title": "重排链表",
+    "type": "链表指针",
+    "difficulty": "中等"
   }
 ]
