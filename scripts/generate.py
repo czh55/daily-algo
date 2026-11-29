@@ -885,6 +885,113 @@ public:
 </div>""",
     },
 
+    "binary-tree-preorder-traversal": {
+        "type": "树前序递归",
+        "difficulty": "简单",
+        "frontend_id": "144",
+        "title": "二叉树的前序遍历",
+        "time_complexity": "O(n)",
+        "space_complexity": "O(n)（显式栈或递归栈，最坏链状树）",
+        "description": """<p>给你二叉树的根节点 <code>root</code>，返回它节点值的 <strong>前序</strong> 遍历。</p>
+<p>前序遍历顺序为：<strong>根节点 → 左子树 → 右子树</strong>。</p>""",
+        "examples": """<div class="example-block">
+    <h4>示例 1</h4>
+    <div class="example-input">输入：root = [1,null,2,3]</div>
+    <div class="example-output">输出：[1,2,3]</div>
+    <p style="color:var(--text-secondary);font-size:0.9rem;">说明：先访问根 1，再在右子树中前序得到 2、3。</p>
+</div>
+<div class="example-block">
+    <h4>示例 2</h4>
+    <div class="example-input">输入：root = [1,2,3,4,5,null,8,null,null,6,7,9]</div>
+    <div class="example-output">输出：[1,2,4,5,6,7,3,8,9]</div>
+</div>
+<div class="example-block">
+    <h4>示例 3</h4>
+    <div class="example-input">输入：root = []</div>
+    <div class="example-output">输出：[]</div>
+</div>
+<div class="example-block">
+    <h4>示例 4</h4>
+    <div class="example-input">输入：root = [1]</div>
+    <div class="example-output">输出：[1]</div>
+</div>""",
+        "var_semantics": """<table class="var-table">
+    <thead><tr><th>变量</th><th>类型</th><th>语义（三句法）</th></tr></thead>
+    <tbody>
+    <tr><td><code>ans</code></td><td>list&lt;int&gt;</td><td><b>定义</b>：按前序收集的节点值序列<br><b>维护</b>：每「访问」一个节点时立即追加其 <code>val</code>（先于其子树）<br><b>更新</b>：递归到当前根时或从栈弹出节点时 <code>append</code></td></tr>
+    <tr><td><code>stk</code></td><td>stack&lt;TreeNode*&gt;</td><td><b>定义</b>：尚未展开前序的节点（迭代写法下待输出根的子树）<br><b>维护</b>：栈顶是「下一个要被访问（输出）的节点」<br><b>更新</b>：<code>pop</code> 时输出并即将处理其子树；向栈压入<strong>先右后左</strong>，保证左子树先被弹出</td></tr>
+    <tr><td><code>node</code></td><td>TreeNode*</td><td><b>定义</b>：当前正在访问的节点（递归参数或迭代弹出元素）<br><b>维护</b>：访问顺序上「根」先于其左右子树；递归中 <code>node</code> 为空则直接返回<br><b>更新</b>：迭代中每次 <code>node = stk.pop()</code>；递归中依次为 <code>node</code>、<code>node.left</code>、<code>node.right</code></td></tr>
+    </tbody>
+</table>""",
+        "thinking_steps": """<p class="thinking-step">1. 我先写「定义式」暴力：前序就是 <code>[root.val] + preorder(left) + preorder(right)</code>，空树返回空——递归三行，逻辑与题面完全一致。</p>
+<p class="thinking-step">2. 重复在哪里？每个节点做的事相同：记值、再分别处理左右子树；系统调用栈隐式保存「还没走的子树」，题目进阶要求用迭代把这层栈显式写出来。</p>
+<p class="thinking-step">3. 迭代直觉：前序是「先根后子树」，所以从根入手，<strong>一遇到节点就先输出</strong>，再把尚未处理的子节点压栈；为保持「左先于右」，入栈顺序应是<strong>先压右、再压左</strong>。</p>
+<p class="thinking-step">4. 例 <code>[1,null,2,3]</code>：压 1，弹出输出 1，压 2；弹出 2 输出，压 3；弹出 3 输出 → <code>[1,2,3]</code>。</p>
+<p class="thinking-step">5. 每个节点恰好访问一次 O(n)；栈空间最坏 O(n)（向左或向右拉成的链）。</p>""",
+        "code_steps": """<p class="code-step">1. 若 <code>root</code> 为空，直接返回 <code>[]</code></p>
+<p class="code-step">2. 迭代：初始化 <code>ans = []</code>、<code>stk = [root]</code></p>
+<p class="code-step">3. 当栈非空：<code>node = stk.pop()</code>，<code>ans.append(node.val)</code></p>
+<p class="code-step">4. 若 <code>node.right</code> 非空，<code>stk.append(node.right)</code>；若 <code>node.left</code> 非空，<code>stk.append(node.left)</code>（左后入栈，先被处理）</p>
+<p class="code-step">5. 返回 <code>ans</code>（递归：先记根，再 <code>preorder(left)</code>，再 <code>preorder(right)</code>）</p>""",
+        "code_python": """class Solution:
+    def preorderTraversal(self, root: TreeNode | None) -> list[int]:
+        if not root:
+            return []
+        ans: list[int] = []
+        stk: list[TreeNode] = [root]
+        while stk:
+            node = stk.pop()
+            ans.append(node.val)
+            if node.right:
+                stk.append(node.right)
+            if node.left:
+                stk.append(node.left)
+        return ans
+
+# 递归版（与题面定义一一对应）：
+# def dfs(node):
+#     if not node: return
+#     ans.append(node.val)
+#     dfs(node.left)
+#     dfs(node.right)""",
+        "code_cpp": """class Solution {
+public:
+    vector<int> preorderTraversal(TreeNode* root) {
+        vector<int> ans;
+        if (!root) return ans;
+        vector<TreeNode*> stk{root};
+        while (!stk.empty()) {
+            TreeNode* node = stk.back();
+            stk.pop_back();
+            ans.push_back(node->val);
+            if (node->right) stk.push_back(node->right);
+            if (node->left) stk.push_back(node->left);
+        }
+        return ans;
+    }
+};
+// 时间 O(n)，空间 O(n)""",
+        "pitfalls": """<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 压栈顺序写反（先左后右）：栈后进先出，会导致右子树先被遍历，前序顺序错乱。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 把中序迭代的「一路向左再弹出」模板套到前序：前序应在<strong>入栈/弹出时立刻记录根</strong>，不是在「左走完」之后。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 未判断 <code>root == nullptr</code> 就向栈压入或访问，空树应返回空向量。</p>""",
+        "edge_cases": """<div class="edge-case">
+    <div class="edge-label">Case 1：空树</div>
+    <code>root = [] → []</code>
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 2：单节点</div>
+    <code>root = [1] → [1]</code>
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 3：只有右子树链</div>
+    <code>root = [1,null,2,null,3] → [1,2,3]</code>
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 4：示例 1</div>
+    <code>root = [1,null,2,3] → [1,2,3]</code>
+</div>""",
+    },
+
     "lru-cache": {
         "type": "设计题",
         "difficulty": "中等",

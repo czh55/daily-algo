@@ -1055,5 +1055,12 @@
     "title": "重排链表",
     "type": "链表指针",
     "difficulty": "中等"
+  },
+  {
+    "date": "2026-11-29",
+    "slug": "binary-tree-preorder-traversal",
+    "title": "二叉树的前序遍历",
+    "type": "树前序递归",
+    "difficulty": "简单"
   }
 ]
