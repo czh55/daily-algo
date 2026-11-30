@@ -992,6 +992,124 @@ public:
 </div>""",
     },
 
+    "binary-tree-postorder-traversal": {
+        "type": "树后序递归",
+        "difficulty": "简单",
+        "frontend_id": "145",
+        "title": "二叉树的后序遍历",
+        "time_complexity": "O(n)",
+        "space_complexity": "O(n)（显式栈或递归栈，最坏链状树）",
+        "description": """<p>给你一棵二叉树的根节点 <code>root</code>，返回其节点值的 <strong>后序遍历</strong>。</p>
+<p>后序遍历顺序为：<strong>左子树 → 右子树 → 根节点</strong>。</p>""",
+        "examples": """<div class="example-block">
+    <h4>示例 1</h4>
+    <div class="example-input">输入：root = [1,null,2,3]</div>
+    <div class="example-output">输出：[3,2,1]</div>
+    <p style="color:var(--text-secondary);font-size:0.9rem;">说明：先遍历右子树 2、3，最后访问根 1。</p>
+</div>
+<div class="example-block">
+    <h4>示例 2</h4>
+    <div class="example-input">输入：root = [1,2,3,4,5,null,8,null,null,6,7,9]</div>
+    <div class="example-output">输出：[4,6,7,5,2,9,8,3,1]</div>
+</div>
+<div class="example-block">
+    <h4>示例 3</h4>
+    <div class="example-input">输入：root = []</div>
+    <div class="example-output">输出：[]</div>
+</div>
+<div class="example-block">
+    <h4>示例 4</h4>
+    <div class="example-input">输入：root = [1]</div>
+    <div class="example-output">输出：[1]</div>
+</div>""",
+        "var_semantics": """<table class="var-table">
+    <thead><tr><th>变量</th><th>类型</th><th>语义（三句法）</th></tr></thead>
+    <tbody>
+    <tr><td><code>ans</code></td><td>list&lt;int&gt;</td><td><b>定义</b>：按后序收集的节点值序列<br><b>维护</b>：在当前节点的左右子树都已处理完毕后才追加其 <code>val</code><br><b>更新</b>：递归返回前或迭代判定「可弹出根」时 <code>append</code></td></tr>
+    <tr><td><code>stk</code></td><td>stack&lt;TreeNode*&gt;</td><td><b>定义</b>：沿「先一路向左」压入的待处理节点；栈顶是当前路径上最深、且子树尚未完全展开的节点<br><b>维护</b>：栈顶要么是叶、要么其左右有一侧已处理完<br><b>更新</b>：入栈沿左子树延伸；不能继续左走时根据 <code>prev</code> 判定输出或转入右子树</td></tr>
+    <tr><td><code>prev</code></td><td>TreeNode*</td><td><b>定义</b>：迭代中「上一个已输出（后序中已完成）」的节点<br><b>维护</b>：用于判断栈顶节点的右子树是否已访问过，避免同一根被输出两次或过早输出<br><b>更新</b>：每次成功 <code>ans.append(node.val)</code> 后置 <code>prev = node</code>；转向右子树前 <code>prev</code> 不变</td></tr>
+    <tr><td><code>node</code></td><td>TreeNode*</td><td><b>定义</b>：递归中当前子树的根；迭代中多为栈顶待判定节点<br><b>维护</b>：后序语义下「根」一定晚于其左右子树被记录<br><b>更新</b>：递归依次为左、右再访根；迭代中经左链压栈或自栈顶弹出处理</td></tr>
+    </tbody>
+</table>""",
+        "thinking_steps": """<p class="thinking-step">1. 我先写「定义式」暴力：后序就是 <code>postorder(left) + postorder(right) + [root.val]</code>，空树返回空——递归三行，与题面一致。</p>
+<p class="thinking-step">2. 重复在哪里？每个节点仍是「先搞定左、再搞定右、最后记根」；若要迭代，难点是「根最后才输出」，不能像前序那样弹栈立刻打印。</p>
+<p class="thinking-step">3. 单栈迭代直觉：沿路把左孩子压栈（类似中序的入栈阶段），栈顶若还能往左则继续压；否则看右子树——若右空或右就是刚处理完的 <code>prev</code>，说明左右都结束了，可以输出栈顶并弹出；否则转向右子树继续压左链。</p>
+<p class="thinking-step">4. 例 <code>[1,null,2,3]</code>：压 1→2，栈顶 2 无左、右为 3→压 3；3 无子→输出 3，<code>prev=3</code>；栈顶 2 的右已是 prev→输出 2；栈顶 1 的右已是 prev→输出 1 → <code>[3,2,1]</code>。</p>
+<p class="thinking-step">5. 另可选「双栈」：按「根→右→左」压入再整体反转即后序，与本页单栈+ <code>prev</code> 二选一即可；均为 O(n) 时间。</p>""",
+        "code_steps": """<p class="code-step">1. 若 <code>root</code> 为空，直接返回 <code>[]</code></p>
+<p class="code-step">2. 迭代：初始化 <code>ans = []</code>、<code>stk = []</code>、<code>prev = None</code>，<code>node = root</code></p>
+<p class="code-step">3. 外层循环 <code>while node or stk</code>：若能向左则一路压栈；否则取栈顶，若右空或 <code>node.right is prev</code> 则输出并 <code>prev = node</code>、弹出；否则 <code>node = node.right</code> 进入右子树左链</p>
+<p class="code-step">4. 返回 <code>ans</code>（递归：先 <code>postorder(left)</code>，再 <code>postorder(right)</code>，最后 <code>append(root.val)</code>）</p>""",
+        "code_python": """class Solution:
+    def postorderTraversal(self, root: TreeNode | None) -> list[int]:
+        if not root:
+            return []
+        ans: list[int] = []
+        stk: list[TreeNode] = []
+        prev: TreeNode | None = None
+        node = root
+        while node or stk:
+            while node:
+                stk.append(node)
+                node = node.left
+            node = stk[-1]
+            if not node.right or node.right is prev:
+                ans.append(node.val)
+                prev = stk.pop()
+                node = None
+            else:
+                node = node.right
+        return ans
+
+# 递归版：dfs(node) → dfs(left); dfs(right); ans.append(node.val)""",
+        "code_cpp": """class Solution {
+public:
+    vector<int> postorderTraversal(TreeNode* root) {
+        vector<int> ans;
+        if (!root) return ans;
+        vector<TreeNode*> stk;
+        TreeNode* prev = nullptr;
+        TreeNode* node = root;
+        while (node || !stk.empty()) {
+            while (node) {
+                stk.push_back(node);
+                node = node->left;
+            }
+            node = stk.back();
+            if (!node->right || node->right == prev) {
+                ans.push_back(node->val);
+                prev = node;
+                stk.pop_back();
+                node = nullptr;
+            } else {
+                node = node->right;
+            }
+        }
+        return ans;
+    }
+};
+// 时间 O(n)，空间 O(n)""",
+        "pitfalls": """<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 照搬前序「弹出即输出」：后序必须在左右子树都处理完才能输出根，否则会得到前序/乱序。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 忘记 <code>prev</code> 判断：栈顶有右子树时会反复进入右子树却永不输出根，或死循环。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 输出根后仍把栈顶当作待访问的 <code>node</code> 继续往下走：应在输出后令 <code>node = nullptr</code>（或等价地只依赖下一次取栈顶）。</p>""",
+        "edge_cases": """<div class="edge-case">
+    <div class="edge-label">Case 1：空树</div>
+    <code>root = [] → []</code>
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 2：单节点</div>
+    <code>root = [1] → [1]</code>
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 3：只有左子树链</div>
+    <code>root = [1,2,null,3] → [3,2,1]</code>
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 4：示例 1</div>
+    <code>root = [1,null,2,3] → [3,2,1]</code>
+</div>""",
+    },
+
     "lru-cache": {
         "type": "设计题",
         "difficulty": "中等",

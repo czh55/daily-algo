@@ -1062,5 +1062,12 @@
     "title": "二叉树的前序遍历",
     "type": "树前序递归",
     "difficulty": "简单"
+  },
+  {
+    "date": "2026-11-30",
+    "slug": "binary-tree-postorder-traversal",
+    "title": "二叉树的后序遍历",
+    "type": "树后序递归",
+    "difficulty": "简单"
   }
 ]
