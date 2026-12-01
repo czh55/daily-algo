@@ -15568,6 +15568,98 @@ public:
 </div>""",
     },
 
+    "insertion-sort-list": {
+        "type": "链表指针",
+        "difficulty": "中等",
+        "frontend_id": "147",
+        "title": "对链表进行插入排序",
+        "time_complexity": "O(n²)（最坏每条插入扫已排序段）",
+        "space_complexity": "O(1)（仅指针操作）",
+        "description": """<p>给定单个链表的头 <code>head</code>，使用 <strong>插入排序</strong> 对链表排序，并返回排序后链表的头。</p>
+<p>插入排序每次从待排区间取一个节点，在已排序子链中找到合适位置插入。链表上不能随机访问，只能从头指针沿 <code>next</code> 扫描定位。</p>
+<p>节点数 <code>[1, 5000]</code>，<code>-5000 ≤ Node.val ≤ 5000</code>。</p>""",
+        "examples": """<div class="example-block">
+    <h4>示例 1</h4>
+    <div class="example-input">输入：head = [4,2,1,3]</div>
+    <div class="example-output">输出：[1,2,3,4]</div>
+    <div class="example-explain">依次把 <code>2,1,3</code> 插入已排序前缀，得升序链。</div>
+</div>
+<div class="example-block">
+    <h4>示例 2</h4>
+    <div class="example-input">输入：head = [-1,5,3,4,0]</div>
+    <div class="example-output">输出：[-1,0,3,4,5]</div>
+</div>""",
+        "var_semantics": """<table class="var-table">
+    <thead><tr><th>变量</th><th>类型</th><th>语义（三句法）</th></tr></thead>
+    <tbody>
+    <tr><td><code>dummy</code></td><td>ListNode*</td><td><b>定义</b>：哑节点，其 <code>next</code> 指向已排序子链的表头，初值为空链<br><b>维护</b>：始终位于「逻辑表头」之前，方便在头前插入更小节点<br><b>更新</b>：仅初始化一次；结束时 <code>dummy->next</code> 即答案</td></tr>
+    <tr><td><code>cur</code></td><td>ListNode*</td><td><b>定义</b>：当前从原链「待排序区间」取出的节点，本轮要插入已排序段<br><b>维护</b>：处理完一轮后沿原链的 <code>next</code> 前进到下一个待插节点<br><b>更新</b>：插入前缓存 <code>nxt = cur->next</code>，插完令 <code>cur = nxt</code></td></tr>
+    <tr><td><code>prev</code></td><td>ListNode*</td><td><b>定义</b>：在已排序子链上扫描时，<strong>待插入位置的前驱</strong>（满足 <code>prev->next</code> 为第一个 <code>≥ cur->val</code> 的节点，或遍历到尾）<br><b>维护</b>：从 <code>dummy</code> 出发，只要 <code>prev->next</code> 存在且 <code>prev->next->val &lt; cur->val</code> 就后移<br><b>更新</b>：每轮插入前重新从 <code>dummy</code> 扫到位；插入后不再用旧 <code>prev</code> 指向下个 <code>cur</code></td></tr>
+    </tbody>
+</table>""",
+        "thinking_steps": """<p class="thinking-step">1. 暴力直观：把节点值拷到数组，数组做插入排序再建新链——O(n²) 时间且 O(n) 额外空间，没利用链表结构。</p>
+<p class="thinking-step">2. 重复在哪里？每取一个新节点，都要在「已排好的一段」里从头找插入点，内层扫描与前面几轮类似，是插入排序固有的 O(n²)，但应用指针就地 splice，可做到 O(1) 额外空间。</p>
+<p class="thinking-step">3. 维护两条逻辑区间：左侧（经 <code>dummy</code> 连接）为升序已排序前缀，<code>cur</code> 起为尚未处理的尾巴。第一轮把首元视为已排序，<code>cur</code> 从第二个节点开始亦可；统一写法是从头取每个节点插入空「已排序链」。</p>
+<p class="thinking-step">4. 在已排序段找位置：令 <code>prev = dummy</code>，当 <code>prev->next</code> 存在且其值严格小于 <code>cur->val</code> 时 <code>prev = prev->next</code>，停下的位置即插入点前驱。把 <code>cur</code> 摘下：<code>cur->next = prev->next</code>，<code>prev->next = cur</code>。</p>
+<p class="thinking-step">5. 手推 <code>[4,2,1,3]</code>：插 4 得 <code>4</code>；插 2 到 4 前得 <code>2→4</code>；插 1 到最前得 <code>1→2→4</code>；插 3 到 2 与 4 之间得 <code>1→2→3→4</code>。</p>""",
+        "code_steps": """<p class="code-step">1. 初始化哑节点 <code>dummy</code>，<code>cur = head</code></p>
+<p class="code-step">2. <code>while (cur)</code>：保存 <code>nxt = cur->next</code></p>
+<p class="code-step">3. <code>prev = dummy</code>；<code>while (prev->next && prev->next->val &lt; cur->val)</code> 后移 <code>prev</code></p>
+<p class="code-step">4. 指针插入：<code>cur->next = prev->next</code>，<code>prev->next = cur</code></p>
+<p class="code-step">5. <code>cur = nxt</code>，继续；返回 <code>dummy->next</code></p>""",
+        "code_python": """class Solution:
+    def insertionSortList(self, head: Optional[ListNode]) -> Optional[ListNode]:
+        dummy = ListNode(0)
+        cur = head
+        while cur:
+            nxt = cur.next
+            prev = dummy
+            while prev.next and prev.next.val < cur.val:
+                prev = prev.next
+            cur.next = prev.next
+            prev.next = cur
+            cur = nxt
+        return dummy.next""",
+        "code_cpp": """class Solution {
+public:
+    ListNode* insertionSortList(ListNode* head) {
+        ListNode dummy(0);
+        ListNode* cur = head;
+        while (cur) {
+            ListNode* nxt = cur->next;
+            ListNode* prev = &dummy;
+            while (prev->next && prev->next->val < cur->val) {
+                prev = prev->next;
+            }
+            cur->next = prev->next;
+            prev->next = cur;
+            cur = nxt;
+        }
+        return dummy.next;
+    }
+};
+// 时间 O(n²)，空间 O(1)""",
+        "pitfalls": """<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 插入前未保存 <code>cur->next</code>：改链后待排序区间的后继丢失，链表被截断。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 内层循环用 <code>&lt;=</code> 导致相同值节点相对顺序被打乱：本题要求稳定升序可接受任意相等次序，但习惯上仍用 <code>&lt;</code> 找「第一个不小于 cur」的位置。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 没有哑节点时在已排序链 <strong>表头前</strong> 插入更小节点要单独特判；<code>dummy</code> 可统一处理。</p>""",
+        "edge_cases": """<div class="edge-case">
+    <div class="edge-label">Case 1：单节点</div>
+    <code>[5] → [5]</code>
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 2：已有序</div>
+    <code>[1,2,3] → [1,2,3]</code>（内层循环少移动）
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 3：逆序</div>
+    <code>[3,2,1] → [1,2,3]</code>（最坏每轮扫满已排序段）
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 4：含负数</div>
+    <code>[-1,5,3,4,0] → [-1,0,3,4,5]</code>（示例 2）
+</div>""",
+    },
+
     "word-break": {
         "type": "一维DP",
         "difficulty": "中等",

@@ -1069,5 +1069,12 @@
     "title": "二叉树的后序遍历",
     "type": "树后序递归",
     "difficulty": "简单"
+  },
+  {
+    "date": "2026-12-01",
+    "slug": "insertion-sort-list",
+    "title": "对链表进行插入排序",
+    "type": "链表指针",
+    "difficulty": "中等"
   }
 ]
