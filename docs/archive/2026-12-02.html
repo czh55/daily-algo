@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>排序链表 | 每日算法 · 变量语义法</title>
+    <link rel="stylesheet" href="../style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <header class="site-header">
+        <div class="container">
+            <a href="../index.html" class="logo">
+                <span class="logo-icon">&#x25B3;</span>
+            </a>
+            <span class="header-date">2026-12-02</span>
+        </div>
+    </header>
+
+    <main class="container">
+        <article class="problem-card">
+            <!-- 题头 -->
+            <header class="problem-header">
+                <div class="problem-meta">
+                    <span class="problem-id">#148</span>
+                    <span class="problem-type tag-linked-list">链表指针</span>
+                    <span class="problem-difficulty difficulty-medium">中等</span>
+                </div>
+                <h1 class="problem-title">排序链表</h1>
+                <a href="https://leetcode.cn/problems/sort-list/" class="problem-link" target="_blank" rel="noopener">
+                    在 LeetCode 上查看 &#8599;
+                </a>
+            </header>
+
+            <section class="section audio-section">
+                <h2 class="section-title">
+                    <span class="section-icon">&#x1F3A7;</span>
+                    语音讲解
+                </h2>
+                <p class="audio-hint">开车或通勤时可听，跟着思路走一遍</p>
+                <div class="audio-player-wrap">
+                    <audio controls preload="metadata" class="audio-player" id="audio-2026-12-02">
+                        <source src="../audio/2026-12-02.mp3" type="audio/mpeg">
+                        您的浏览器不支持音频播放
+                    </audio>
+                    <div class="playback-speed" aria-label="播放速度">
+                        <span class="speed-label">速度</span>
+                        <button type="button" class="speed-btn" onclick="setSpeed('2026-12-02', 0.75)">0.75x</button>
+                        <button type="button" class="speed-btn active" onclick="setSpeed('2026-12-02', 1)">1x</button>
+                        <button type="button" class="speed-btn" onclick="setSpeed('2026-12-02', 1.25)">1.25x</button>
+                        <button type="button" class="speed-btn" onclick="setSpeed('2026-12-02', 1.5)">1.5x</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 题目描述 -->
+            <section class="section">
+                <h2 class="section-title">
+                    <span class="section-icon">&#x1F4CB;</span>
+                    题目描述
+                </h2>
+                <div class="problem-description">
+                    <p>给你链表的头结点 <code>head</code>，请将其按 <strong>升序</strong> 排列并返回排序后的链表。</p>
+<p>进阶要求在 <code>O(n log n)</code> 时间内完成。链表无法随机访问，数组式快速排序 partition 不便；<strong>归并排序</strong>「找中点切分 → 递归排序两半 → 双路归并」是经典解法，与 #21 合并有序链表、#147 插入排序形成对比。</p>
+<p>节点数 <code>[0, 5×10⁴]</code>，<code>-10⁵ ≤ Node.val ≤ 10⁵</code>。</p>
+                </div>
+                <div class="example-block">
+    <h4>示例 1</h4>
+    <div class="example-input">输入：head = [4,2,1,3]</div>
+    <div class="example-output">输出：[1,2,3,4]</div>
+</div>
+<div class="example-block">
+    <h4>示例 2</h4>
+    <div class="example-input">输入：head = [-1,5,3,4,0]</div>
+    <div class="example-output">输出：[-1,0,3,4,5]</div>
+</div>
+<div class="example-block">
+    <h4>示例 3</h4>
+    <div class="example-input">输入：head = []</div>
+    <div class="example-output">输出：[]</div>
+</div>
+            </section>
+
+            <!-- 模拟答题者思考 -->
+            <section class="section">
+                <h2 class="section-title">
+                    <span class="section-icon">&#x1F4AD;</span>
+                    模拟答题者思考
+                </h2>
+                <div class="thinking-steps">
+                    <p class="thinking-step">1. 暴力：把所有值放进数组排序，再按序建新链——O(n log n) 时间但 O(n) 额外空间，且没利用「已链式存储」只须改 <code>next</code> 的特点。</p>
+<p class="thinking-step">2. 重复在哪里？#147 插入排序链表是 O(n²)；要满足进阶 O(n log n)，需要把区间<strong>对半分</strong>后子问题同型——这和数组归并排序一样，只不过切分要靠快慢指针找中点。</p>
+<p class="thinking-step">3. 自顶向下：<code>head</code> 为空或单节点直接返回；否则快慢找中点，<strong>断开</strong> 左尾与右头，递归排序左右，再用 #21 的双指针归并拼成一根链。</p>
+<p class="thinking-step">4. 手推 <code>[4,2,1,3]</code>：切 <code>[4,2]</code> 与 <code>[1,3]</code>；左再切为 <code>[4],[2]</code> 排序归并得 <code>2→4</code>，右得 <code>1→3</code>；最后归并 <code>1→2→3→4</code>。</p>
+<p class="thinking-step">5. 复杂度：每层归并扫完当前所有节点 O(n)，递归深度 O(log n)，总时间 O(n log n)；递归栈 O(log n)。自底向上按段长 1,2,4… 归并可把额外空间压到 O(1)，但实现更长，面试手写以上分治即可。</p>
+                </div>
+            </section>
+
+            <!-- 变量语义 -->
+            <section class="section highlight-box">
+                <h2 class="section-title">
+                    <span class="section-icon">&#x1F9E0;</span>
+                    变量语义（先读这三句再编码）
+                </h2>
+                <div class="var-semantics">
+                    <table class="var-table">
+    <thead><tr><th>变量</th><th>类型</th><th>语义（三句法）</th></tr></thead>
+    <tbody>
+    <tr><td><code>slow / fast</code></td><td>ListNode*</td><td><b>定义</b>：快慢指针，<code>fast</code> 每次走两步、<code>slow</code> 走一步，用于定位<strong>第一段的中点偏左前驱</strong><br><b>维护</b>：循环条件 <code>fast && fast->next</code>，停时 <code>slow</code> 指向左半段的尾节点<br><b>更新</b>：切分前令 <code>slow->next = nullptr</code>，右半段头为原 <code>slow->next</code>（需先缓存）</td></tr>
+    <tr><td><code>left / right</code></td><td>ListNode*</td><td><b>定义</b>：当前区间切分后的左、右子链表头，分别递归 <code>sortList</code> 得到升序头<br><b>维护</b>：子问题与整题同型，规模约减半，满足归并排序分治<br><b>更新</b>：递归返回后与 <code>merge</code> 合成一根有序链</td></tr>
+    <tr><td><code>dummy / tail</code>（归并）</td><td>ListNode*</td><td><b>定义</b>：与 #21 相同，<code>dummy</code> 为归并结果哨兵，<code>tail</code>（或 <code>curr</code>）指向已拼好的尾节点<br><b>维护</b>：比较 <code>l1</code>/<code>l2</code> 头值取较小接在 <code>tail.next</code>，指针前移<br><b>更新</b>：一方耗尽后把另一方剩余段一次性接到 <code>tail.next</code></td></tr>
+    </tbody>
+</table>
+                </div>
+            </section>
+
+            <!-- 落码步骤 -->
+            <section class="section">
+                <h2 class="section-title">
+                    <span class="section-icon">&#x2328;&#xFE0F;</span>
+                    落码步骤
+                </h2>
+                <div class="code-steps">
+                    <p class="code-step">1. 若 <code>!head || !head->next</code>，返回 <code>head</code></p>
+<p class="code-step">2. 快慢指针找中点 <code>slow</code>，缓存 <code>mid = slow->next</code>，<code>slow->next = nullptr</code> 切断</p>
+<p class="code-step">3. <code>left = sortList(head)</code>，<code>right = sortList(mid)</code></p>
+<p class="code-step">4. 调用 <code>merge(left, right)</code>：哑节点 + 双指针比较接链，余段一次挂上</p>
+<p class="code-step">5. 返回归并后的头 <code>dummy.next</code></p>
+                </div>
+            </section>
+
+            <!-- 代码实现 -->
+            <section class="section">
+                <h2 class="section-title">
+                    <span class="section-icon">&#x1F4BB;</span>
+                    代码实现
+                </h2>
+                <div class="code-tabs">
+                    <button class="code-tab active" onclick="switchTab(event, 'python')">Python</button>
+                    <button class="code-tab" onclick="switchTab(event, 'cpp')">C++</button>
+                </div>
+                <div class="code-panel active" id="tab-python">
+                    <pre><code class="language-python">class Solution:
+    def sortList(self, head: Optional[ListNode]) -&gt; Optional[ListNode]:
+        if not head or not head.next:
+            return head
+
+        slow, fast = head, head.next
+        while fast and fast.next:
+            slow = slow.next
+            fast = fast.next.next
+
+        mid = slow.next
+        slow.next = None
+
+        left = self.sortList(head)
+        right = self.sortList(mid)
+        return self._merge(left, right)
+
+    def _merge(self, l1: Optional[ListNode], l2: Optional[ListNode]) -&gt; Optional[ListNode]:
+        dummy = ListNode(0)
+        tail = dummy
+        while l1 and l2:
+            if l1.val &lt;= l2.val:
+                tail.next = l1
+                l1 = l1.next
+            else:
+                tail.next = l2
+                l2 = l2.next
+            tail = tail.next
+        tail.next = l1 or l2
+        return dummy.next</code></pre>
+                </div>
+                <div class="code-panel" id="tab-cpp">
+                    <pre><code class="language-cpp">class Solution {
+public:
+    ListNode* sortList(ListNode* head) {
+        if (!head || !head-&gt;next) return head;
+
+        ListNode* slow = head;
+        ListNode* fast = head-&gt;next;
+        while (fast &amp;&amp; fast-&gt;next) {
+            slow = slow-&gt;next;
+            fast = fast-&gt;next-&gt;next;
+        }
+        ListNode* mid = slow-&gt;next;
+        slow-&gt;next = nullptr;
+
+        ListNode* left = sortList(head);
+        ListNode* right = sortList(mid);
+        return mergeTwo(left, right);
+    }
+
+    ListNode* mergeTwo(ListNode* l1, ListNode* l2) {
+        ListNode dummy(0);
+        ListNode* tail = &amp;dummy;
+        while (l1 &amp;&amp; l2) {
+            if (l1-&gt;val &lt;= l2-&gt;val) {
+                tail-&gt;next = l1;
+                l1 = l1-&gt;next;
+            } else {
+                tail-&gt;next = l2;
+                l2 = l2-&gt;next;
+            }
+            tail = tail-&gt;next;
+        }
+        tail-&gt;next = l1 ? l1 : l2;
+        return dummy.next;
+    }
+};
+// 时间 O(n log n)，空间 O(log n) 递归栈</code></pre>
+                </div>
+            </section>
+
+            <!-- 复杂度分析 -->
+            <section class="section">
+                <h2 class="section-title">
+                    <span class="section-icon">&#x1F4C8;</span>
+                    复杂度分析
+                </h2>
+                <div class="complexity">
+                    <div class="complexity-item">
+                        <span class="complexity-label">时间复杂度</span>
+                        <code class="complexity-value">O(n log n)（归并：每层 O(n)，共 log n 层）</code>
+                    </div>
+                    <div class="complexity-item">
+                        <span class="complexity-label">空间复杂度</span>
+                        <code class="complexity-value">O(log n)（递归栈深度；自底向上归并可 O(1) 额外空间）</code>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 常见坑 -->
+            <section class="section pitfalls-section">
+                <h2 class="section-title">
+                    <span class="section-icon">&#x26A0;&#xFE0F;</span>
+                    常见坑
+                </h2>
+                <div class="pitfalls">
+                    <p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 切分时未将 <code>slow->next</code> 置空：左右子链仍相连，递归会重复处理节点甚至死循环。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 快慢指针写法不当导致无法均分：常见写法令初始 <code>fast = head->next</code> 且条件 <code>fast && fast->next</code>，保证两节点时切成单点 + 单点；若从同一头出发且忘记断链，中点会偏右或整体不切断。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 归并后未前进 <code>tail</code>，或与 #147 混淆用 O(n²) 插入排序硬撑大数据 —— 会 TLE。</p>
+                </div>
+            </section>
+
+            <!-- 边界 Case -->
+            <section class="section">
+                <h2 class="section-title">
+                    <span class="section-icon">&#x1F50D;</span>
+                    必测边界 Case
+                </h2>
+                <div class="edge-cases">
+                    <div class="edge-case">
+    <div class="edge-label">Case 1：空链</div>
+    <code>[] → []</code>
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 2：单节点</div>
+    <code>[1] → [1]</code>（立即返回，不进入切分）
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 3：两节点</div>
+    <code>[2,1] → [1,2]</code>（最小非平凡切分 + 一次归并）
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 4：已有序</div>
+    <code>[1,2,3,4] → [1,2,3,4]</code>
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 5：全相同值</div>
+    <code>[5,5,5] → [5,5,5]</code>（归并时 <code>&lt;=</code> 取左即可）
+</div>
+                </div>
+            </section>
+        </article>
+    </main>
+
+    <footer class="site-footer">
+        <div class="container">
+            <p>每日算法 &mdash; 用变量语义法，把「看懂题」稳定转成「写出代码」</p>
+            <p class="footer-meta">基于 <a href="https://github.com/czh55/daily-algo">daily-algo</a> 项目 · Cursor Automations 自动生成</p>
+        </div>
+    </footer>
+
+    <script>
+    function switchTab(event, lang) {
+        var tabs = document.querySelectorAll('.code-tab');
+        var panels = document.querySelectorAll('.code-panel');
+        tabs.forEach(function(t) { t.classList.remove('active'); });
+        panels.forEach(function(p) { p.classList.remove('active'); });
+        event.target.classList.add('active');
+        document.getElementById('tab-' + lang).classList.add('active');
+    }
+    
+function setSpeed(dateStr, rate) {
+    var audio = document.getElementById('audio-' + dateStr);
+    if (!audio) return;
+    audio.playbackRate = rate;
+    var wrap = audio.closest('.audio-player-wrap');
+    if (!wrap) return;
+    wrap.querySelectorAll('.speed-btn').forEach(function(btn) {
+        btn.classList.remove('active');
+        if (parseFloat(btn.textContent) === rate) btn.classList.add('active');
+    });
+}
+
+    </script>
+</body>
+</html>

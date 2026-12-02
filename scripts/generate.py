@@ -15660,6 +15660,141 @@ public:
 </div>""",
     },
 
+    "sort-list": {
+        "type": "链表指针",
+        "difficulty": "中等",
+        "frontend_id": "148",
+        "title": "排序链表",
+        "time_complexity": "O(n log n)（归并：每层 O(n)，共 log n 层）",
+        "space_complexity": "O(log n)（递归栈深度；自底向上归并可 O(1) 额外空间）",
+        "description": """<p>给你链表的头结点 <code>head</code>，请将其按 <strong>升序</strong> 排列并返回排序后的链表。</p>
+<p>进阶要求在 <code>O(n log n)</code> 时间内完成。链表无法随机访问，数组式快速排序 partition 不便；<strong>归并排序</strong>「找中点切分 → 递归排序两半 → 双路归并」是经典解法，与 #21 合并有序链表、#147 插入排序形成对比。</p>
+<p>节点数 <code>[0, 5×10⁴]</code>，<code>-10⁵ ≤ Node.val ≤ 10⁵</code>。</p>""",
+        "examples": """<div class="example-block">
+    <h4>示例 1</h4>
+    <div class="example-input">输入：head = [4,2,1,3]</div>
+    <div class="example-output">输出：[1,2,3,4]</div>
+</div>
+<div class="example-block">
+    <h4>示例 2</h4>
+    <div class="example-input">输入：head = [-1,5,3,4,0]</div>
+    <div class="example-output">输出：[-1,0,3,4,5]</div>
+</div>
+<div class="example-block">
+    <h4>示例 3</h4>
+    <div class="example-input">输入：head = []</div>
+    <div class="example-output">输出：[]</div>
+</div>""",
+        "var_semantics": """<table class="var-table">
+    <thead><tr><th>变量</th><th>类型</th><th>语义（三句法）</th></tr></thead>
+    <tbody>
+    <tr><td><code>slow / fast</code></td><td>ListNode*</td><td><b>定义</b>：快慢指针，<code>fast</code> 每次走两步、<code>slow</code> 走一步，用于定位<strong>第一段的中点偏左前驱</strong><br><b>维护</b>：循环条件 <code>fast && fast->next</code>，停时 <code>slow</code> 指向左半段的尾节点<br><b>更新</b>：切分前令 <code>slow->next = nullptr</code>，右半段头为原 <code>slow->next</code>（需先缓存）</td></tr>
+    <tr><td><code>left / right</code></td><td>ListNode*</td><td><b>定义</b>：当前区间切分后的左、右子链表头，分别递归 <code>sortList</code> 得到升序头<br><b>维护</b>：子问题与整题同型，规模约减半，满足归并排序分治<br><b>更新</b>：递归返回后与 <code>merge</code> 合成一根有序链</td></tr>
+    <tr><td><code>dummy / tail</code>（归并）</td><td>ListNode*</td><td><b>定义</b>：与 #21 相同，<code>dummy</code> 为归并结果哨兵，<code>tail</code>（或 <code>curr</code>）指向已拼好的尾节点<br><b>维护</b>：比较 <code>l1</code>/<code>l2</code> 头值取较小接在 <code>tail.next</code>，指针前移<br><b>更新</b>：一方耗尽后把另一方剩余段一次性接到 <code>tail.next</code></td></tr>
+    </tbody>
+</table>""",
+        "thinking_steps": """<p class="thinking-step">1. 暴力：把所有值放进数组排序，再按序建新链——O(n log n) 时间但 O(n) 额外空间，且没利用「已链式存储」只须改 <code>next</code> 的特点。</p>
+<p class="thinking-step">2. 重复在哪里？#147 插入排序链表是 O(n²)；要满足进阶 O(n log n)，需要把区间<strong>对半分</strong>后子问题同型——这和数组归并排序一样，只不过切分要靠快慢指针找中点。</p>
+<p class="thinking-step">3. 自顶向下：<code>head</code> 为空或单节点直接返回；否则快慢找中点，<strong>断开</strong> 左尾与右头，递归排序左右，再用 #21 的双指针归并拼成一根链。</p>
+<p class="thinking-step">4. 手推 <code>[4,2,1,3]</code>：切 <code>[4,2]</code> 与 <code>[1,3]</code>；左再切为 <code>[4],[2]</code> 排序归并得 <code>2→4</code>，右得 <code>1→3</code>；最后归并 <code>1→2→3→4</code>。</p>
+<p class="thinking-step">5. 复杂度：每层归并扫完当前所有节点 O(n)，递归深度 O(log n)，总时间 O(n log n)；递归栈 O(log n)。自底向上按段长 1,2,4… 归并可把额外空间压到 O(1)，但实现更长，面试手写以上分治即可。</p>""",
+        "code_steps": """<p class="code-step">1. 若 <code>!head || !head->next</code>，返回 <code>head</code></p>
+<p class="code-step">2. 快慢指针找中点 <code>slow</code>，缓存 <code>mid = slow->next</code>，<code>slow->next = nullptr</code> 切断</p>
+<p class="code-step">3. <code>left = sortList(head)</code>，<code>right = sortList(mid)</code></p>
+<p class="code-step">4. 调用 <code>merge(left, right)</code>：哑节点 + 双指针比较接链，余段一次挂上</p>
+<p class="code-step">5. 返回归并后的头 <code>dummy.next</code></p>""",
+        "code_python": """class Solution:
+    def sortList(self, head: Optional[ListNode]) -> Optional[ListNode]:
+        if not head or not head.next:
+            return head
+
+        slow, fast = head, head.next
+        while fast and fast.next:
+            slow = slow.next
+            fast = fast.next.next
+
+        mid = slow.next
+        slow.next = None
+
+        left = self.sortList(head)
+        right = self.sortList(mid)
+        return self._merge(left, right)
+
+    def _merge(self, l1: Optional[ListNode], l2: Optional[ListNode]) -> Optional[ListNode]:
+        dummy = ListNode(0)
+        tail = dummy
+        while l1 and l2:
+            if l1.val <= l2.val:
+                tail.next = l1
+                l1 = l1.next
+            else:
+                tail.next = l2
+                l2 = l2.next
+            tail = tail.next
+        tail.next = l1 or l2
+        return dummy.next""",
+        "code_cpp": """class Solution {
+public:
+    ListNode* sortList(ListNode* head) {
+        if (!head || !head->next) return head;
+
+        ListNode* slow = head;
+        ListNode* fast = head->next;
+        while (fast && fast->next) {
+            slow = slow->next;
+            fast = fast->next->next;
+        }
+        ListNode* mid = slow->next;
+        slow->next = nullptr;
+
+        ListNode* left = sortList(head);
+        ListNode* right = sortList(mid);
+        return mergeTwo(left, right);
+    }
+
+    ListNode* mergeTwo(ListNode* l1, ListNode* l2) {
+        ListNode dummy(0);
+        ListNode* tail = &dummy;
+        while (l1 && l2) {
+            if (l1->val <= l2->val) {
+                tail->next = l1;
+                l1 = l1->next;
+            } else {
+                tail->next = l2;
+                l2 = l2->next;
+            }
+            tail = tail->next;
+        }
+        tail->next = l1 ? l1 : l2;
+        return dummy.next;
+    }
+};
+// 时间 O(n log n)，空间 O(log n) 递归栈""",
+        "pitfalls": """<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 切分时未将 <code>slow->next</code> 置空：左右子链仍相连，递归会重复处理节点甚至死循环。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 快慢指针写法不当导致无法均分：常见写法令初始 <code>fast = head->next</code> 且条件 <code>fast && fast->next</code>，保证两节点时切成单点 + 单点；若从同一头出发且忘记断链，中点会偏右或整体不切断。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 归并后未前进 <code>tail</code>，或与 #147 混淆用 O(n²) 插入排序硬撑大数据 —— 会 TLE。</p>""",
+        "edge_cases": """<div class="edge-case">
+    <div class="edge-label">Case 1：空链</div>
+    <code>[] → []</code>
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 2：单节点</div>
+    <code>[1] → [1]</code>（立即返回，不进入切分）
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 3：两节点</div>
+    <code>[2,1] → [1,2]</code>（最小非平凡切分 + 一次归并）
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 4：已有序</div>
+    <code>[1,2,3,4] → [1,2,3,4]</code>
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 5：全相同值</div>
+    <code>[5,5,5] → [5,5,5]</code>（归并时 <code>&lt;=</code> 取左即可）
+</div>""",
+    },
+
     "word-break": {
         "type": "一维DP",
         "difficulty": "中等",

@@ -1076,5 +1076,12 @@
     "title": "对链表进行插入排序",
     "type": "链表指针",
     "difficulty": "中等"
+  },
+  {
+    "date": "2026-12-02",
+    "slug": "sort-list",
+    "title": "排序链表",
+    "type": "链表指针",
+    "difficulty": "中等"
   }
 ]
