@@ -1083,5 +1083,12 @@
     "title": "排序链表",
     "type": "链表指针",
     "difficulty": "中等"
+  },
+  {
+    "date": "2026-12-03",
+    "slug": "max-points-on-a-line",
+    "title": "直线上最多的点数",
+    "type": "数学模拟",
+    "difficulty": "困难"
   }
 ]

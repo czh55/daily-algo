@@ -15795,6 +15795,147 @@ public:
 </div>""",
     },
 
+    "max-points-on-a-line": {
+        "type": "数学模拟",
+        "difficulty": "困难",
+        "frontend_id": "149",
+        "title": "直线上最多的点数",
+        "time_complexity": "O(n²)（固定锚点 i，与其余每个点配对统计斜率）",
+        "space_complexity": "O(n)（每个锚点一张斜率频次哈希表，规模 O(n)）",
+        "description": """<p>给你一个数组 <code>points</code>，其中 <code>points[i] = [xᵢ, yᵢ]</code> 表示 X-Y 平面上的一个点。求<strong>最多有多少个点在同一条直线上</strong>。</p>
+<p>点两两不同，但多条直线可以交于同一点。浮点数斜率在整数坐标下易精度翻车，标准做法是看相对锚点的向量 <code>(dx, dy)</code>，用<strong>最大公约数</strong>约成最简整数方向，再用哈希表计数。</p>
+<p><code>1 ≤ points.length ≤ 300</code>，<code>-10⁴ ≤ xᵢ, yᵢ ≤ 10⁴</code>。</p>""",
+        "examples": """<div class="example-block">
+    <h4>示例 1</h4>
+    <div class="example-input">输入：points = [[1,1],[2,2],[3,3]]</div>
+    <div class="example-output">输出：3</div>
+    <div class="example-explain">三点共线 y = x。</div>
+</div>
+<div class="example-block">
+    <h4>示例 2</h4>
+    <div class="example-input">输入：points = [[1,1],[3,2],[5,3],[4,1],[2,3],[1,4]]</div>
+    <div class="example-output">输出：4</div>
+    <div class="example-explain">例如过 (1,1) 与 (3,2)、(5,3) 等四点的直线。</div>
+</div>""",
+        "var_semantics": """<table class="var-table">
+    <thead><tr><th>变量</th><th>类型</th><th>语义（三句法）</th></tr></thead>
+    <tbody>
+    <tr><td><code>i / (x1,y1)</code></td><td>int / pair</td><td><b>定义</b>：外层枚举的<strong>锚点</strong>下标及其坐标，视作「过该点的直线」由方向向量唯一确定（除竖直线需单独规范化）<br><b>维护</b>：对每个 <code>i</code> 独立做一次统计，内层只考察 <code>j &gt; i</code> 的点，避免重复计数同一无序对<br><b>更新</b>：<code>i</code> 从 0 增至 <code>n-1</code>，每轮重置斜率表</td></tr>
+    <tr><td><code>slope_count</code></td><td>map → int</td><td><b>定义</b>：键为约分并<strong>符号规范化</strong>后的方向 <code>(dx, dy)</code>，值为与锚点同斜率（共线）的已数点数<br><b>维护</b>：每轮锚点 <code>i</code> 新建空表；竖线、水平线也映射为确定的整数键，不用 <code>double</code><br><b>更新</b>：算 <code>dx = x2-x1, dy = y2-y1</code>，<code>g = gcd(|dx|,|dy|)</code> 约分后统一符号规则再 <code>++</code></td></tr>
+    <tr><td><code>duplicate</code></td><td>int</td><td><b>定义</b>：与当前锚点<strong>坐标完全相同</strong>的其它点个数（题目保证点互异，仅当数据放宽或自测重复点才出现；逻辑上锚点与重合点必共线）<br><b>维护</b>：内层若 <code>(x1,y1)==(x2,y2)</code> 则 <code>duplicate++</code>，不参与斜率键<br><b>更新</b>：该锚点直线最多点数 = <code>max(slope_count) + duplicate + 1</code>（+1 为锚点本身）</td></tr>
+    </tbody>
+</table>""",
+        "thinking_steps": """<p class="thinking-step">1. 暴力：枚举直线上任意两点定线，再 O(n) 数第三点是否共线——点对 O(n²)、每种线再扫全员，总体 O(n³)，<code>n=300</code> 约 2700 万量级，边界上偏紧。</p>
+<p class="thinking-step">2. 重复在哪里？同一条直线被不同的点对重复「定义」多次；更干净的做法是<strong>固定一个锚点</strong>，只问「过锚点、方向为 v 的直线上有几个点」——每个其它点与锚点确定唯一方向。</p>
+<p class="thinking-step">3. 优化：外层锚点 <code>i</code>，内层用哈希表统计方向向量频次；斜率用 <code>dy/dx</code> 的浮点会错（如 <code>1/3</code>），改用 <code>(dx, dy)</code> 经 gcd 最简表示，并规定符号使 <code>(2,4)</code> 与 <code>(1,2)</code> 同键。</p>
+<p class="thinking-step">4. 手推 [[1,1],[2,2],[3,3]]：锚 (1,1) 时方向 (1,1) 出现 2 次 → 该线 3 点；全局答案 3。</p>
+<p class="thinking-step">5. 特例：<code>n≤2</code> 直接返回 <code>n</code>；仅一个锚点时斜率表可为空，此时该点单独成线 1 点，勿用 <code>max(empty)</code> 崩掉。</p>""",
+        "code_steps": """<p class="code-step">1. 若 <code>n ≤ 2</code>，返回 <code>n</code></p>
+<p class="code-step">2. 外层 <code>i</code>：取 <code>(x1,y1)</code>，清空 <code>slope_count</code>，<code>duplicate=0</code></p>
+<p class="code-step">3. 内层 <code>j&gt;i</code>：坐标相同则 <code>duplicate++</code>；否则算 <code>dx,dy</code>，gcd 约分，按约定翻转符号使键唯一</p>
+<p class="code-step">4. <code>slope_count[key]++</code>；本轮候选 <code>= max(slope_count 值, 0) + duplicate + 1</code></p>
+<p class="code-step">5. 更新全局最大值并返回</p>""",
+        "code_python": """class Solution:
+    def maxPoints(self, points: List[List[int]]) -> int:
+        from math import gcd
+        n = len(points)
+        if n <= 2:
+            return n
+
+        def norm(dx: int, dy: int) -> tuple[int, int]:
+            if dx == 0:
+                return (0, 1 if dy > 0 else -1)
+            if dy == 0:
+                return (1 if dx > 0 else -1, 0)
+            g = gcd(abs(dx), abs(dy))
+            dx //= g
+            dy //= g
+            if dx < 0:
+                dx, dy = -dx, -dy
+            return (dx, dy)
+
+        ans = 0
+        for i in range(n):
+            x1, y1 = points[i]
+            slope_count: dict[tuple[int, int], int] = {}
+            duplicate = 0
+            for j in range(i + 1, n):
+                x2, y2 = points[j]
+                if x1 == x2 and y1 == y2:
+                    duplicate += 1
+                    continue
+                key = norm(x2 - x1, y2 - y1)
+                slope_count[key] = slope_count.get(key, 0) + 1
+            best = max(slope_count.values()) if slope_count else 0
+            ans = max(ans, best + duplicate + 1)
+        return ans""",
+        "code_cpp": """class Solution {
+public:
+    int maxPoints(vector<vector<int>>& points) {
+        int n = points.size();
+        if (n <= 2) return n;
+
+        auto norm = [](long long dx, long long dy) -> pair<long long, long long> {
+            if (dx == 0) return {0, dy > 0 ? 1 : -1};
+            if (dy == 0) return {dx > 0 ? 1 : -1, 0};
+            long long g = std::gcd(std::llabs(dx), std::llabs(dy));
+            dx /= g;
+            dy /= g;
+            if (dx < 0) {
+                dx = -dx;
+                dy = -dy;
+            }
+            return {dx, dy};
+        };
+
+        int ans = 0;
+        for (int i = 0; i < n; ++i) {
+            int x1 = points[i][0], y1 = points[i][1];
+            unordered_map<long long, int> cnt;
+            int duplicate = 0;
+            for (int j = i + 1; j < n; ++j) {
+                int x2 = points[j][0], y2 = points[j][1];
+                if (x1 == x2 && y1 == y2) {
+                    ++duplicate;
+                    continue;
+                }
+                auto [dx, dy] = norm((long long)x2 - x1, (long long)y2 - y1);
+                long long key = dx * 100000LL + dy; // n≤300 下方向数量有限，可打包成键
+                cnt[key]++;
+            }
+            int best = 0;
+            for (const auto& p : cnt) best = max(best, p.second);
+            ans = max(ans, best + duplicate + 1);
+        }
+        return ans;
+    }
+};
+// 时间 O(n²)，空间 O(n)""",
+        "pitfalls": """<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 用浮点斜率 <code>(y2-y1)/(x2-x1)</code>：大坐标或近垂直时精度丢失，不同共线点被判成不同斜率。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 约分后未统一符号：<code>(1,2)</code> 与 <code>(-1,-2)</code> 应是同方向；常见规则是令 <code>dx&gt;0</code>，或 <code>dx==0</code> 时固定 <code>dy&gt;0</code>。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> <code>slope_count</code> 为空时直接 <code>max(...)</code> 抛错；或与锚点重合点未计入，少算「重合多点共线」情形。</p>""",
+        "edge_cases": """<div class="edge-case">
+    <div class="edge-label">Case 1：两个点</div>
+    <code>[[0,0],[1,1]] → 2</code>
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 2：单点</div>
+    <code>[[0,0]] → 1</code>
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 3：全体共线</div>
+    <code>[[1,1],[2,2],[3,3]] → 3</code>
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 4：竖直线</div>
+    <code>[[0,0],[0,1],[0,2]] → 3</code>（<code>dx=0</code>，键应为统一的竖直方向）
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 5：多线交会</div>
+    <code>示例 2 → 4</code>（答案为某条线点数，不是「覆盖所有点的线数」）
+</div>""",
+    },
+
     "word-break": {
         "type": "一维DP",
         "difficulty": "中等",
