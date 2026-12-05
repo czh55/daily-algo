@@ -15936,6 +15936,124 @@ public:
 </div>""",
     },
 
+    "evaluate-reverse-polish-notation": {
+        "type": "栈",
+        "difficulty": "中等",
+        "frontend_id": "150",
+        "title": "逆波兰表达式求值",
+        "time_complexity": "O(n)（每个 token 入栈或弹栈常数次）",
+        "space_complexity": "O(n)（栈中最多同时存约一半 token 为操作数）",
+        "description": """<p>给你一个字符串数组 <code>tokens</code>，表示一个根据<strong>逆波兰表示法</strong>（后缀表达式）书写的算术表达式。请你计算该表达式并返回整数结果。</p>
+<p><strong>规则摘要：</strong></p>
+<ul>
+<li>有效算符为 <code>'+'</code>、<code>'-'</code>、<code>'*'</code>、<code>'/'</code>。</li>
+<li>每个操作数可以是整数或另一个子表达式的结果。</li>
+<li>两整数相除<strong>向零截断</strong>（与 C/Java 一致，注意 Python 的 <code>//</code> 是向负无穷取整）。</li>
+<li>保证输入合法、无除零，结果与中间值可用 32 位有符号整数表示。</li>
+</ul>
+<p><code>1 ≤ tokens.length ≤ 10⁴</code>，操作数为 <code>[-200, 200]</code> 内整数或上述四种算符。</p>""",
+        "examples": """<div class="example-block">
+    <h4>示例 1</h4>
+    <div class="example-input">输入：tokens = ["2","1","+","3","*"]</div>
+    <div class="example-output">输出：9</div>
+    <div class="example-explain">对应中缀 <code>(2 + 1) × 3 = 9</code>：先算 <code>2+1=3</code> 入栈，再 <code>3×3=9</code>。</div>
+</div>
+<div class="example-block">
+    <h4>示例 2</h4>
+    <div class="example-input">输入：tokens = ["4","13","5","/","+"]</div>
+    <div class="example-output">输出：6</div>
+    <div class="example-explain"><code>13/5=2</code>（向零截断），<code>4+2=6</code>。</div>
+</div>
+<div class="example-block">
+    <h4>示例 3</h4>
+    <div class="example-input">输入：tokens = ["10","6","9","3","+","-11","*","/","*","17","+","5","+"]</div>
+    <div class="example-output">输出：22</div>
+    <div class="example-explain">多层嵌套后缀表达式，按从左到右扫描、遇算符用栈顶两个操作数即可逐步归约。</div>
+</div>""",
+        "var_semantics": """<table class="var-table">
+    <thead><tr><th>变量</th><th>类型</th><th>语义（三句法）</th></tr></thead>
+    <tbody>
+    <tr><td><code>stk</code></td><td>list[int] / stack</td><td><b>定义</b>：已扫描前缀中<strong>尚未被算符合并</strong>的整数结果，栈顶为「最近就绪」的操作数<br><b>维护</b>：从左到右读 <code>tokens</code>，任意时刻栈内序列对应后缀式中「待参与下一次二元运算」的若干值<br><b>更新</b>：遇数字 <code>push</code>；遇算符 <code>pop</code> 右操作数再 <code>pop</code> 左操作数，算完再 <code>push</code> 结果</td></tr>
+    <tr><td><code>tok</code></td><td>str</td><td><b>定义</b>：当前处理的单个 token，要么是四位算符之一，要么是整数字面量<br><b>维护</b>：按题意只需区分「是不是算符」：算符集合固定为四个单字符字符串<br><b>更新</b>：for 循环每轮取下一个 <code>tok</code></td></tr>
+    <tr><td><code>a, b</code></td><td>int</td><td><b>定义</b>：二元运算的左、右操作数；<strong>第一次弹出为右操作数、第二次为左</strong>（后缀式中先出现的操作数在栈中更深）<br><b>维护</b>：仅在对算符分支内临时使用，用完即丢弃<br><b>更新</b>：<code>b = stk.pop(); a = stk.pop()</code> 后按 <code>tok</code> 计算 <code>a op b</code></td></tr>
+    </tbody>
+</table>""",
+        "thinking_steps": """<p class="thinking-step">1. 暴力：每遇到一个算符，试图在已读序列里配对最近两个「子表达式」——后缀式没有括号，硬找配对边界等价于反复解析子树，实现像迷你编译器，小题大做。</p>
+<p class="thinking-step">2. 题目提示的关键：逆波兰式<strong>从左到右扫描</strong>即可；每算完一个子式，它的值就变成了后续算符的操作数——只剩「暂存若干中间整数」的需求，后进先出，就是栈。</p>
+<p class="thinking-step">3. 数字入栈；算符则弹出栈顶作右、再弹作左（顺序反了会变成 <code>1-2</code> 算成 <code>2-1</code>）；加减乘直接用；除法必须<strong>向零截断</strong>，Python 里用 <code>int(a/b)</code> 或 C 语义除法，不要用对负数会错的 <code>//</code>。</p>
+<p class="thinking-step">4. 手推 <code>["2","1","+","3","*"]</code>：栈 <code>[2]→[2,1]→[3]→[3,3]→[9]</code>，结束时栈恰剩一个数。</p>
+<p class="thinking-step">5. 合法输入保证最后一次运算后栈大小为 1，答案即 <code>stk[0]</code> 或 <code>stk.pop()</code>。每个 token O(1)，总长 O(n)。</p>""",
+        "code_steps": """<p class="code-step">1. 初始化空栈 <code>stk = []</code></p>
+<p class="code-step">2. 遍历每个 <code>tok</code>：若在 <code>+-*/</code> 中，则 <code>b = stk.pop(); a = stk.pop()</code>，按算符算 <code>res</code> 并 <code>stk.append(res)</code></p>
+<p class="code-step">3. 否则将 <code>tok</code> 转为整数 <code>stk.append(int(tok))</code></p>
+<p class="code-step">4. 除法分支：<code>int(a / b)</code>（向零截断），勿用 Python <code>//</code> 处理负数情形</p>
+<p class="code-step">5. 返回 <code>stk[-1]</code></p>""",
+        "code_python": """class Solution:
+    def evalRPN(self, tokens: list[str]) -> int:
+        stk: list[int] = []
+        ops = {"+", "-", "*", "/"}
+        for tok in tokens:
+            if tok in ops:
+                b = stk.pop()
+                a = stk.pop()
+                if tok == "+":
+                    stk.append(a + b)
+                elif tok == "-":
+                    stk.append(a - b)
+                elif tok == "*":
+                    stk.append(a * b)
+                else:
+                    stk.append(int(a / b))  # 向零截断
+            else:
+                stk.append(int(tok))
+        return stk[-1]""",
+        "code_cpp": """class Solution {
+public:
+    int evalRPN(vector<string>& tokens) {
+        vector<int> stk;
+        for (const string& tok : tokens) {
+            if (tok.size() == 1 && (tok[0] == '+' || tok[0] == '-' || tok[0] == '*' || tok[0] == '/')) {
+                int b = stk.back(); stk.pop_back();
+                int a = stk.back(); stk.pop_back();
+                switch (tok[0]) {
+                    case '+': stk.push_back(a + b); break;
+                    case '-': stk.push_back(a - b); break;
+                    case '*': stk.push_back(a * b); break;
+                    default:  stk.push_back(a / b); break; // C++ 整数除向零截断
+                }
+            } else {
+                stk.push_back(stoi(tok));
+            }
+        }
+        return stk.back();
+    }
+};
+// 时间 O(n)，空间 O(n)""",
+        "pitfalls": """<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 弹出顺序反了：必须先弹 <code>b</code> 再弹 <code>a</code>，计算 <code>a - b</code>、<code>a / b</code>，否则减法除法结果对调。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> Python 用 <code>a // b</code> 处理负数除法（如 <code>-7/3</code>）会得到 <code>-3</code>，题目要求向零截断应为 <code>-2</code>，应写 <code>int(a / b)</code>。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 把负数 token 误判为算符：应靠「是否在四个算符集合中」或「能否解析为整数」区分，不要仅凭首字符是 <code>-</code> 就当地运算符（本题数字范围含负数）。</p>""",
+        "edge_cases": """<div class="edge-case">
+    <div class="edge-label">Case 1：单个数字</div>
+    <code>["42"] → 42</code>
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 2：向零截断除法</div>
+    <code>["7","-3","/"] → -2</code>（不是 <code>-3</code>）
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 3：负数操作数</div>
+    <code>["-11","+","1","-","2","+","-12","*"]</code> 等含负数字面量的合法序列
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 4：连续运算</div>
+    <code>["2","1","+","3","*"] → 9</code>（验证栈在乘法前只剩一个中间结果 3）
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 5：长链式</div>
+    <code>示例 3</code>（多轮 pop/push 后栈深仍由表达式结构决定，最终栈长为 1）
+</div>""",
+    },
+
     "word-break": {
         "type": "一维DP",
         "difficulty": "中等",
