@@ -1097,5 +1097,12 @@
     "title": "逆波兰表达式求值",
     "type": "栈",
     "difficulty": "中等"
+  },
+  {
+    "date": "2026-12-06",
+    "slug": "reverse-words-in-a-string",
+    "title": "反转字符串中的单词",
+    "type": "双指针",
+    "difficulty": "中等"
   }
 ]

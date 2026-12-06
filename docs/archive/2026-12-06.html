@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>反转字符串中的单词 | 每日算法 · 变量语义法</title>
+    <link rel="stylesheet" href="../style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <header class="site-header">
+        <div class="container">
+            <a href="../index.html" class="logo">
+                <span class="logo-icon">&#x25B3;</span>
+            </a>
+            <span class="header-date">2026-12-06</span>
+        </div>
+    </header>
+
+    <main class="container">
+        <article class="problem-card">
+            <!-- 题头 -->
+            <header class="problem-header">
+                <div class="problem-meta">
+                    <span class="problem-id">#151</span>
+                    <span class="problem-type tag-two-pointer">双指针</span>
+                    <span class="problem-difficulty difficulty-medium">中等</span>
+                </div>
+                <h1 class="problem-title">反转字符串中的单词</h1>
+                <a href="https://leetcode.cn/problems/reverse-words-in-a-string/" class="problem-link" target="_blank" rel="noopener">
+                    在 LeetCode 上查看 &#8599;
+                </a>
+            </header>
+
+            <section class="section audio-section">
+                <h2 class="section-title">
+                    <span class="section-icon">&#x1F3A7;</span>
+                    语音讲解
+                </h2>
+                <p class="audio-hint">开车或通勤时可听，跟着思路走一遍</p>
+                <div class="audio-player-wrap">
+                    <audio controls preload="metadata" class="audio-player" id="audio-2026-12-06">
+                        <source src="../audio/2026-12-06.mp3" type="audio/mpeg">
+                        您的浏览器不支持音频播放
+                    </audio>
+                    <div class="playback-speed" aria-label="播放速度">
+                        <span class="speed-label">速度</span>
+                        <button type="button" class="speed-btn" onclick="setSpeed('2026-12-06', 0.75)">0.75x</button>
+                        <button type="button" class="speed-btn active" onclick="setSpeed('2026-12-06', 1)">1x</button>
+                        <button type="button" class="speed-btn" onclick="setSpeed('2026-12-06', 1.25)">1.25x</button>
+                        <button type="button" class="speed-btn" onclick="setSpeed('2026-12-06', 1.5)">1.5x</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 题目描述 -->
+            <section class="section">
+                <h2 class="section-title">
+                    <span class="section-icon">&#x1F4CB;</span>
+                    题目描述
+                </h2>
+                <div class="problem-description">
+                    <p>给你一个字符串 <code>s</code>，请你反转字符串中 <strong>单词</strong> 的顺序。</p>
+<p><strong>单词</strong> 是由非空格字符组成的字符串；输入中单词由至少一个空格分隔，但可能含前导、尾随或单词间的多个空格。返回单词顺序颠倒后、单词之间仅用<strong>单个空格</strong>连接的结果，且不含多余空格。</p>
+<p><code>1 ≤ s.length ≤ 10⁴</code>，<code>s</code> 含英文字母、数字与空格 <code>' '</code>，且至少存在一个单词。</p>
+                </div>
+                <div class="example-block">
+    <h4>示例 1</h4>
+    <div class="example-input">输入：s = "the sky is blue"</div>
+    <div class="example-output">输出："blue is sky the"</div>
+</div>
+<div class="example-block">
+    <h4>示例 2</h4>
+    <div class="example-input">输入：s = "  hello world  "</div>
+    <div class="example-output">输出："world hello"</div>
+    <div class="example-explain">结果不能含前导或尾随空格。</div>
+</div>
+<div class="example-block">
+    <h4>示例 3</h4>
+    <div class="example-input">输入：s = "a good   example"</div>
+    <div class="example-output">输出："example good a"</div>
+    <div class="example-explain">单词间多空格在输出中归一为单个空格。</div>
+</div>
+            </section>
+
+            <!-- 模拟答题者思考 -->
+            <section class="section">
+                <h2 class="section-title">
+                    <span class="section-icon">&#x1F4AD;</span>
+                    模拟答题者思考
+                </h2>
+                <div class="thinking-steps">
+                    <p class="thinking-step">1. 暴力：不断找「下一个空格位置」切出最右侧单词拼到答案里，再在剩余前缀里重复——要自己维护「剩余串」、多次拷贝子串，实现笨重且仍为 O(n²) 级别的拼接开销。</p>
+<p class="thinking-step">2. 想到 <code>split</code> + <code>reverse</code> + <code>join</code>：Python 里 <code>' '.join(s.split()[::-1])</code> 一行即过；但 <code>split(' ')</code> 会在连续空格处产生空串，且从左扫时「多余空格」处理容易绕，和「最后一个单词的长度」那题对比，<strong>从右往左</strong>扫更统一。</p>
+<p class="thinking-step">3. 关键观察：只需按<strong>逆序输出单词</strong>，不必真在原串上挪动字符（进阶 O(1) 额外空间要先整体反转再逐词反转，另题）。用右指针跳过尾部空格，再向左数完一整段字母，就得到「原串里从右数第 k 个单词」。</p>
+<p class="thinking-step">4. 手推 <code>"  hello world  "</code>：<code>i</code> 跳过尾空格后停在 <code>'d'</code>，取出 <code>world</code>；再跳过中间空格，取出 <code>hello</code>；<code>words=['world','hello']</code> → <code>"world hello"</code>。</p>
+<p class="thinking-step">5. 线性扫描每个字符最多常数次，列表里单词总长度仍为 O(n)；若面试要求原地，记「全局反转 + 区间内反转」模板，本题标准解以清晰双指针提取为主。</p>
+                </div>
+            </section>
+
+            <!-- 变量语义 -->
+            <section class="section highlight-box">
+                <h2 class="section-title">
+                    <span class="section-icon">&#x1F9E0;</span>
+                    变量语义（先读这三句再编码）
+                </h2>
+                <div class="var-semantics">
+                    <table class="var-table">
+    <thead><tr><th>变量</th><th>类型</th><th>语义（三句法）</th></tr></thead>
+    <tbody>
+    <tr><td><code>i</code></td><td>int</td><td><b>定义</b>：从字符串<strong>右端向左</strong>扫描的主指针，指向当前待处理字符<br><b>维护</b>：初值 <code>len(s)-1</code>，单调递减；每提取完一个单词后落在该单词左侧的空格或 <code>-1</code><br><b>更新</b>：先跳过空格段 <code>while s[i]==' ': i--</code>；定位单词右端后，再配合 <code>j</code> 左扩取子串，最后 <code>i = j</code></td></tr>
+    <tr><td><code>j</code></td><td>int</td><td><b>定义</b>：当前单词的<strong>左边界</strong>（含），与 <code>i</code> 一起框出 <code>s[j:i+1]</code><br><b>维护</b>：在 <code>i</code> 已停在某个非空格字符（单词最右字符）时，从 <code>i</code> 继续向左直到遇到空格或出界<br><b>更新</b>：<code>j</code> 停在下个空格右侧的下一位置，单词为 <code>s[j+1:i+1]</code>（或循环写法中 <code>j</code> 为左端下标）</td></tr>
+    <tr><td><code>words</code></td><td>list[str]</td><td><b>定义</b>：按<strong>从右到左</strong>出现顺序收集的单词列表，天然已是题目要求的逆序<br><b>维护</b>：每发现一个完整单词就 <code>append</code> 一次；扫描结束时含全部单词<br><b>更新</b>：提取子串后 <code>words.append(...)</code>，最终 <code>' '.join(words)</code> 即答案（相邻词间自动单空格）</td></tr>
+    </tbody>
+</table>
+                </div>
+            </section>
+
+            <!-- 落码步骤 -->
+            <section class="section">
+                <h2 class="section-title">
+                    <span class="section-icon">&#x2328;&#xFE0F;</span>
+                    落码步骤
+                </h2>
+                <div class="code-steps">
+                    <p class="code-step">1. <code>words = []</code>，<code>i = len(s) - 1</code></p>
+<p class="code-step">2. 当 <code>i >= 0</code>：内层跳过空格使 <code>i</code> 指向某单词最右字符；若 <code>i &lt; 0</code> 则结束</p>
+<p class="code-step">3. 令 <code>j = i</code>，向左直到 <code>j &lt; 0</code> 或 <code>s[j]==' '</code>，将 <code>s[j+1:i+1]</code> 加入 <code>words</code>，令 <code>i = j</code> 继续</p>
+<p class="code-step">4. 返回 <code>' '.join(words)</code></p>
+<p class="code-step">5. （等价一行式）<code>return ' '.join(s.split()[::-1])</code> — <code>split()</code> 无参会折叠任意空白</p>
+                </div>
+            </section>
+
+            <!-- 代码实现 -->
+            <section class="section">
+                <h2 class="section-title">
+                    <span class="section-icon">&#x1F4BB;</span>
+                    代码实现
+                </h2>
+                <div class="code-tabs">
+                    <button class="code-tab active" onclick="switchTab(event, 'python')">Python</button>
+                    <button class="code-tab" onclick="switchTab(event, 'cpp')">C++</button>
+                </div>
+                <div class="code-panel active" id="tab-python">
+                    <pre><code class="language-python">class Solution:
+    def reverseWords(self, s: str) -&gt; str:
+        words: list[str] = []
+        i = len(s) - 1
+        while i &gt;= 0:
+            while i &gt;= 0 and s[i] == ' ':
+                i -= 1
+            if i &lt; 0:
+                break
+            j = i
+            while j &gt;= 0 and s[j] != ' ':
+                j -= 1
+            words.append(s[j + 1 : i + 1])
+            i = j
+        return ' '.join(words)</code></pre>
+                </div>
+                <div class="code-panel" id="tab-cpp">
+                    <pre><code class="language-cpp">class Solution {
+public:
+    string reverseWords(string s) {
+        vector&lt;string&gt; words;
+        int i = (int)s.size() - 1;
+        while (i &gt;= 0) {
+            while (i &gt;= 0 &amp;&amp; s[i] == ' ') --i;
+            if (i &lt; 0) break;
+            int j = i;
+            while (j &gt;= 0 &amp;&amp; s[j] != ' ') --j;
+            words.push_back(s.substr(j + 1, i - j));
+            i = j;
+        }
+        string ans;
+        for (int k = 0; k &lt; (int)words.size(); ++k) {
+            if (k) ans += ' ';
+            ans += words[k];
+        }
+        return ans;
+    }
+};
+// 时间 O(n)，空间 O(n)</code></pre>
+                </div>
+            </section>
+
+            <!-- 复杂度分析 -->
+            <section class="section">
+                <h2 class="section-title">
+                    <span class="section-icon">&#x1F4C8;</span>
+                    复杂度分析
+                </h2>
+                <div class="complexity">
+                    <div class="complexity-item">
+                        <span class="complexity-label">时间复杂度</span>
+                        <code class="complexity-value">O(n)（每个字符最多被左右扫描指针各访问常数次）</code>
+                    </div>
+                    <div class="complexity-item">
+                        <span class="complexity-label">空间复杂度</span>
+                        <code class="complexity-value">O(n)（存放各单词子串的列表；若只求正确性可用 split 同样量级）</code>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 常见坑 -->
+            <section class="section pitfalls-section">
+                <h2 class="section-title">
+                    <span class="section-icon">&#x26A0;&#xFE0F;</span>
+                    常见坑
+                </h2>
+                <div class="pitfalls">
+                    <p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 使用 <code>s.split(' ')</code>：连续空格会产生空字符串，<code>join</code> 后出现多余空格或空「单词」；应使用无参 <code>split()</code> 或双指针跳过任意长度空格。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 子串下标写错：左扩后单词是 <code>s[j+1:i+1]</code>（Python）或 <code>substr(j+1, i-j)</code>（C++ 长度 <code>i-j</code>），不要把 <code>j</code> 算进单词里。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 输出带首尾空格：应用 <code>join</code> 拼单词，而不是手工在结果两端或单词间反复加空格；从右扫描时也要先跳过<strong>尾部</strong>空格再取词。</p>
+                </div>
+            </section>
+
+            <!-- 边界 Case -->
+            <section class="section">
+                <h2 class="section-title">
+                    <span class="section-icon">&#x1F50D;</span>
+                    必测边界 Case
+                </h2>
+                <div class="edge-cases">
+                    <div class="edge-case">
+    <div class="edge-label">Case 1：标准句</div>
+    <code>"the sky is blue" → "blue is sky the"</code>
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 2：首尾空格</div>
+    <code>"  hello world  " → "world hello"</code>
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 3：单词间多空格</div>
+    <code>"a good   example" → "example good a"</code>
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 4：单个单词</div>
+    <code>"  word  " → "word"</code>（仅一词时逆序仍为自己）
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 5：含数字的单词</div>
+    <code>"s1 s2" → "s2 s1"</code>（题面允许字母与数字）
+</div>
+                </div>
+            </section>
+        </article>
+    </main>
+
+    <footer class="site-footer">
+        <div class="container">
+            <p>每日算法 &mdash; 用变量语义法，把「看懂题」稳定转成「写出代码」</p>
+            <p class="footer-meta">基于 <a href="https://github.com/czh55/daily-algo">daily-algo</a> 项目 · Cursor Automations 自动生成</p>
+        </div>
+    </footer>
+
+    <script>
+    function switchTab(event, lang) {
+        var tabs = document.querySelectorAll('.code-tab');
+        var panels = document.querySelectorAll('.code-panel');
+        tabs.forEach(function(t) { t.classList.remove('active'); });
+        panels.forEach(function(p) { p.classList.remove('active'); });
+        event.target.classList.add('active');
+        document.getElementById('tab-' + lang).classList.add('active');
+    }
+    
+function setSpeed(dateStr, rate) {
+    var audio = document.getElementById('audio-' + dateStr);
+    if (!audio) return;
+    audio.playbackRate = rate;
+    var wrap = audio.closest('.audio-player-wrap');
+    if (!wrap) return;
+    wrap.querySelectorAll('.speed-btn').forEach(function(btn) {
+        btn.classList.remove('active');
+        if (parseFloat(btn.textContent) === rate) btn.classList.add('active');
+    });
+}
+
+    </script>
+</body>
+</html>

@@ -16054,6 +16054,113 @@ public:
 </div>""",
     },
 
+    "reverse-words-in-a-string": {
+        "type": "双指针",
+        "difficulty": "中等",
+        "frontend_id": "151",
+        "title": "反转字符串中的单词",
+        "time_complexity": "O(n)（每个字符最多被左右扫描指针各访问常数次）",
+        "space_complexity": "O(n)（存放各单词子串的列表；若只求正确性可用 split 同样量级）",
+        "description": """<p>给你一个字符串 <code>s</code>，请你反转字符串中 <strong>单词</strong> 的顺序。</p>
+<p><strong>单词</strong> 是由非空格字符组成的字符串；输入中单词由至少一个空格分隔，但可能含前导、尾随或单词间的多个空格。返回单词顺序颠倒后、单词之间仅用<strong>单个空格</strong>连接的结果，且不含多余空格。</p>
+<p><code>1 ≤ s.length ≤ 10⁴</code>，<code>s</code> 含英文字母、数字与空格 <code>' '</code>，且至少存在一个单词。</p>""",
+        "examples": """<div class="example-block">
+    <h4>示例 1</h4>
+    <div class="example-input">输入：s = "the sky is blue"</div>
+    <div class="example-output">输出："blue is sky the"</div>
+</div>
+<div class="example-block">
+    <h4>示例 2</h4>
+    <div class="example-input">输入：s = "  hello world  "</div>
+    <div class="example-output">输出："world hello"</div>
+    <div class="example-explain">结果不能含前导或尾随空格。</div>
+</div>
+<div class="example-block">
+    <h4>示例 3</h4>
+    <div class="example-input">输入：s = "a good   example"</div>
+    <div class="example-output">输出："example good a"</div>
+    <div class="example-explain">单词间多空格在输出中归一为单个空格。</div>
+</div>""",
+        "var_semantics": """<table class="var-table">
+    <thead><tr><th>变量</th><th>类型</th><th>语义（三句法）</th></tr></thead>
+    <tbody>
+    <tr><td><code>i</code></td><td>int</td><td><b>定义</b>：从字符串<strong>右端向左</strong>扫描的主指针，指向当前待处理字符<br><b>维护</b>：初值 <code>len(s)-1</code>，单调递减；每提取完一个单词后落在该单词左侧的空格或 <code>-1</code><br><b>更新</b>：先跳过空格段 <code>while s[i]==' ': i--</code>；定位单词右端后，再配合 <code>j</code> 左扩取子串，最后 <code>i = j</code></td></tr>
+    <tr><td><code>j</code></td><td>int</td><td><b>定义</b>：当前单词的<strong>左边界</strong>（含），与 <code>i</code> 一起框出 <code>s[j:i+1]</code><br><b>维护</b>：在 <code>i</code> 已停在某个非空格字符（单词最右字符）时，从 <code>i</code> 继续向左直到遇到空格或出界<br><b>更新</b>：<code>j</code> 停在下个空格右侧的下一位置，单词为 <code>s[j+1:i+1]</code>（或循环写法中 <code>j</code> 为左端下标）</td></tr>
+    <tr><td><code>words</code></td><td>list[str]</td><td><b>定义</b>：按<strong>从右到左</strong>出现顺序收集的单词列表，天然已是题目要求的逆序<br><b>维护</b>：每发现一个完整单词就 <code>append</code> 一次；扫描结束时含全部单词<br><b>更新</b>：提取子串后 <code>words.append(...)</code>，最终 <code>' '.join(words)</code> 即答案（相邻词间自动单空格）</td></tr>
+    </tbody>
+</table>""",
+        "thinking_steps": """<p class="thinking-step">1. 暴力：不断找「下一个空格位置」切出最右侧单词拼到答案里，再在剩余前缀里重复——要自己维护「剩余串」、多次拷贝子串，实现笨重且仍为 O(n²) 级别的拼接开销。</p>
+<p class="thinking-step">2. 想到 <code>split</code> + <code>reverse</code> + <code>join</code>：Python 里 <code>' '.join(s.split()[::-1])</code> 一行即过；但 <code>split(' ')</code> 会在连续空格处产生空串，且从左扫时「多余空格」处理容易绕，和「最后一个单词的长度」那题对比，<strong>从右往左</strong>扫更统一。</p>
+<p class="thinking-step">3. 关键观察：只需按<strong>逆序输出单词</strong>，不必真在原串上挪动字符（进阶 O(1) 额外空间要先整体反转再逐词反转，另题）。用右指针跳过尾部空格，再向左数完一整段字母，就得到「原串里从右数第 k 个单词」。</p>
+<p class="thinking-step">4. 手推 <code>"  hello world  "</code>：<code>i</code> 跳过尾空格后停在 <code>'d'</code>，取出 <code>world</code>；再跳过中间空格，取出 <code>hello</code>；<code>words=['world','hello']</code> → <code>"world hello"</code>。</p>
+<p class="thinking-step">5. 线性扫描每个字符最多常数次，列表里单词总长度仍为 O(n)；若面试要求原地，记「全局反转 + 区间内反转」模板，本题标准解以清晰双指针提取为主。</p>""",
+        "code_steps": """<p class="code-step">1. <code>words = []</code>，<code>i = len(s) - 1</code></p>
+<p class="code-step">2. 当 <code>i >= 0</code>：内层跳过空格使 <code>i</code> 指向某单词最右字符；若 <code>i &lt; 0</code> 则结束</p>
+<p class="code-step">3. 令 <code>j = i</code>，向左直到 <code>j &lt; 0</code> 或 <code>s[j]==' '</code>，将 <code>s[j+1:i+1]</code> 加入 <code>words</code>，令 <code>i = j</code> 继续</p>
+<p class="code-step">4. 返回 <code>' '.join(words)</code></p>
+<p class="code-step">5. （等价一行式）<code>return ' '.join(s.split()[::-1])</code> — <code>split()</code> 无参会折叠任意空白</p>""",
+        "code_python": """class Solution:
+    def reverseWords(self, s: str) -> str:
+        words: list[str] = []
+        i = len(s) - 1
+        while i >= 0:
+            while i >= 0 and s[i] == ' ':
+                i -= 1
+            if i < 0:
+                break
+            j = i
+            while j >= 0 and s[j] != ' ':
+                j -= 1
+            words.append(s[j + 1 : i + 1])
+            i = j
+        return ' '.join(words)""",
+        "code_cpp": """class Solution {
+public:
+    string reverseWords(string s) {
+        vector<string> words;
+        int i = (int)s.size() - 1;
+        while (i >= 0) {
+            while (i >= 0 && s[i] == ' ') --i;
+            if (i < 0) break;
+            int j = i;
+            while (j >= 0 && s[j] != ' ') --j;
+            words.push_back(s.substr(j + 1, i - j));
+            i = j;
+        }
+        string ans;
+        for (int k = 0; k < (int)words.size(); ++k) {
+            if (k) ans += ' ';
+            ans += words[k];
+        }
+        return ans;
+    }
+};
+// 时间 O(n)，空间 O(n)""",
+        "pitfalls": """<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 使用 <code>s.split(' ')</code>：连续空格会产生空字符串，<code>join</code> 后出现多余空格或空「单词」；应使用无参 <code>split()</code> 或双指针跳过任意长度空格。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 子串下标写错：左扩后单词是 <code>s[j+1:i+1]</code>（Python）或 <code>substr(j+1, i-j)</code>（C++ 长度 <code>i-j</code>），不要把 <code>j</code> 算进单词里。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 输出带首尾空格：应用 <code>join</code> 拼单词，而不是手工在结果两端或单词间反复加空格；从右扫描时也要先跳过<strong>尾部</strong>空格再取词。</p>""",
+        "edge_cases": """<div class="edge-case">
+    <div class="edge-label">Case 1：标准句</div>
+    <code>"the sky is blue" → "blue is sky the"</code>
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 2：首尾空格</div>
+    <code>"  hello world  " → "world hello"</code>
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 3：单词间多空格</div>
+    <code>"a good   example" → "example good a"</code>
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 4：单个单词</div>
+    <code>"  word  " → "word"</code>（仅一词时逆序仍为自己）
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 5：含数字的单词</div>
+    <code>"s1 s2" → "s2 s1"</code>（题面允许字母与数字）
+</div>""",
+    },
+
     "word-break": {
         "type": "一维DP",
         "difficulty": "中等",
