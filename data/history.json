@@ -1104,5 +1104,12 @@
     "title": "反转字符串中的单词",
     "type": "双指针",
     "difficulty": "中等"
+  },
+  {
+    "date": "2026-12-07",
+    "slug": "maximum-product-subarray",
+    "title": "乘积最大子数组",
+    "type": "一维DP",
+    "difficulty": "中等"
   }
 ]

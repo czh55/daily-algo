@@ -16161,6 +16161,99 @@ public:
 </div>""",
     },
 
+    "maximum-product-subarray": {
+        "type": "一维DP",
+        "difficulty": "中等",
+        "frontend_id": "152",
+        "title": "乘积最大子数组",
+        "time_complexity": "O(n)",
+        "space_complexity": "O(1)",
+        "description": """<p>给你一个整数数组 <code>nums</code>，请你找出数组中乘积最大的非空连续子数组（该子数组中至少包含一个数字），并返回该子数组所对应的乘积。</p>
+<p>测试用例的答案是一个 <strong>32 位</strong> 整数。</p>
+<p><strong>请注意</strong>，一个只包含一个元素的数组的乘积是这个元素的值。</p>
+<p><code>1 ≤ nums.length ≤ 2×10⁴</code>，<code>-10 ≤ nums[i] ≤ 10</code>，任意子数组乘积均在 32 位有符号整数范围内。</p>""",
+        "examples": """<div class="example-block">
+    <h4>示例 1</h4>
+    <div class="example-input">输入：nums = [2,3,-2,4]</div>
+    <div class="example-output">输出：6</div>
+    <div class="example-explain">子数组 [2,3] 的乘积最大，为 6。</div>
+</div>
+<div class="example-block">
+    <h4>示例 2</h4>
+    <div class="example-input">输入：nums = [-2,0,-1]</div>
+    <div class="example-output">输出：0</div>
+    <div class="example-explain">结果不能为 2：[-2,-1] 不是连续子数组（中间隔着 0）。</div>
+</div>""",
+        "var_semantics": """<table class="var-table">
+    <thead><tr><th>变量</th><th>类型</th><th>语义（三句法）</th></tr></thead>
+    <tbody>
+    <tr><td><code>cur_max</code></td><td>int</td><td><b>定义</b>：以当前下标 <code>i</code> <b>结尾</b> 的连续子数组的<strong>最大乘积</strong><br><b>维护</b>：与 #53 类似，每步要么从 <code>nums[i]</code> 重新开始，要么在「前一段最优结尾」上再乘 <code>nums[i]</code>；遇到负数时前一段的<strong>最小乘积</strong>乘负数可能翻身成最大<br><b>更新</b>：<code>cur_max = max(nums[i], cur_max * nums[i], cur_min * nums[i])</code>（三选一；也可先遇负交换 <code>cur_max</code> 与 <code>cur_min</code> 再递推）</td></tr>
+    <tr><td><code>cur_min</code></td><td>int</td><td><b>定义</b>：以当前下标 <code>i</code> 结尾的连续子数组的<strong>最小乘积</strong><br><b>维护</b>：负数会翻转大小关系，必须保留「最负的结尾」供下一个负数翻成正的最大乘积<br><b>更新</b>：<code>cur_min = min(nums[i], cur_max * nums[i], cur_min * nums[i])</code>（与 <code>cur_max</code> 同步用<strong>上一轮</strong>值计算，或交换法等价实现）</td></tr>
+    <tr><td><code>ans</code></td><td>int</td><td><b>定义</b>：遍历过程中见过的所有「以某位置结尾的子数组」中的全局最大乘积<br><b>维护</b>：每更新 <code>cur_max</code> 后 <code>ans = max(ans, cur_max)</code>；最优段可结束在任意位置<br><b>更新</b>：初值 <code>ans = nums[0]</code>（至少含一个元素），扫完返回 <code>ans</code></td></tr>
+    <tr><td><code>i</code></td><td>int</td><td><b>定义</b>：从左到右扫描的下标，代表当前考察的子数组结尾<br><b>维护</b>：下标 0 用于初始化三个状态；<code>for i in range(1, n)</code> 递推<br><b>更新</b>：每轮读 <code>nums[i]</code>，刷新 <code>cur_max</code>、<code>cur_min</code>、<code>ans</code></td></tr>
+    </tbody>
+</table>""",
+        "thinking_steps": """<p class="thinking-step">1. 暴力：枚举所有连续子区间 <code>[l..r]</code> 算乘积取最大，O(n²) 甚至逐项相乘 O(n³)，<code>n=2×10⁴</code> 必超时。</p>
+<p class="thinking-step">2. 照搬 #53 最大子数组和：设 <code>dp[i]</code> = 以 <code>i</code> 结尾的最大乘积，写 <code>dp[i]=max(nums[i], dp[i-1]*nums[i])</code>？手推 <code>[2,3,-2,4]</code> 在 <code>-2</code> 处还算对，但 <code>[-2,3,-4]</code> 会得到 4 而非正确 24——因为前一个<strong>最小</strong>乘积 <code>-6</code> 乘 <code>-4</code> 才该变成最大。</p>
+<p class="thinking-step">3. 关键观察：乘积里<strong>负负得正</strong>，状态不能只存「最大」，还要存「以当前结尾的最小乘积」<code>cur_min</code>；当前数为负时，「最大」应来自上一段最小乘积乘当前数。</p>
+<p class="thinking-step">4. 手推 <code>[2,3,-2,4]</code>：<code>i=0</code> 三者均为 2；<code>i=1</code> 得 6；<code>i=2</code> 乘 -2 后 <code>cur_max=6*(-2)=-12</code> 或单独 -2，取 max 仍 6（子数组 [2,3]）；<code>i=3</code> <code>cur_max=max(4,-48,4)=4</code>，<code>ans</code> 保持 6。</p>
+<p class="thinking-step">5. 遇见 <code>0</code>：乘积被「清零」，下一位置应从 <code>nums[i]</code> 重启——递推里 <code>max(nums[i], …)</code> 与 <code>min(nums[i], …)</code> 自然把 0 段切断；如 <code>[-2,0,-1]</code> 最大连续乘积为 0。</p>""",
+        "code_steps": """<p class="code-step">1. 初始化 <code>cur_max = cur_min = ans = nums[0]</code></p>
+<p class="code-step">2. 从下标 1 遍历到 <code>n-1</code>，记 <code>x = nums[i]</code></p>
+<p class="code-step">3. 用<strong>旧</strong>的 <code>cur_max</code>、<code>cur_min</code> 计算临时乘积：同时考虑「接上前面」与「从 x 单起」</p>
+<p class="code-step">4. 更新 <code>cur_max = max(x, cur_max*x, cur_min*x)</code>，<code>cur_min = min(x, cur_max*x, cur_min*x)</code>（注意用更新前的极值，或写法：若 <code>x&lt;0</code> 先 swap <code>cur_max,cur_min</code> 再 <code>cur_max=max(x,cur_max*x)</code>）</p>
+<p class="code-step">5. <code>ans = max(ans, cur_max)</code>，返回 <code>ans</code></p>""",
+        "code_python": """class Solution:
+    def maxProduct(self, nums: list[int]) -> int:
+        cur_max = cur_min = ans = nums[0]
+        for i in range(1, len(nums)):
+            x = nums[i]
+            if x < 0:
+                cur_max, cur_min = cur_min, cur_max
+            cur_max = max(x, cur_max * x)
+            cur_min = min(x, cur_min * x)
+            ans = max(ans, cur_max)
+        return ans""",
+        "code_cpp": """class Solution {
+public:
+    int maxProduct(vector<int>& nums) {
+        int cur_max = nums[0], cur_min = nums[0], ans = nums[0];
+        for (int i = 1; i < (int)nums.size(); ++i) {
+            int x = nums[i];
+            if (x < 0) swap(cur_max, cur_min);
+            cur_max = max(x, cur_max * x);
+            cur_min = min(x, cur_min * x);
+            ans = max(ans, cur_max);
+        }
+        return ans;
+    }
+};
+// 时间 O(n)，空间 O(1)""",
+        "pitfalls": """<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 只维护 <code>cur_max</code> 不用 <code>cur_min</code>：遇到连续偶数个负数会漏掉全局最大（如 <code>[-2,3,-4]</code> 应为 24）。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 同一轮递推里 <code>cur_max</code> 与 <code>cur_min</code> 互相覆盖：必须先用旧值算两个临时量，或采用「见负数先 swap 再递推」的等价写法。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 误以为答案一定是整个数组或 <code>cur_max</code> 在末尾：最优子数组可在中间结束（样例 [2,3]）；全程维护 <code>ans</code>。含 0 时不要强行跨过非连续元素。</p>""",
+        "edge_cases": """<div class="edge-case">
+    <div class="edge-label">Case 1：两个负数翻正</div>
+    <code>nums = [-2, 3, -4] → 24</code>（子数组 [-2,3,-4]）
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 2：含 0 切断</div>
+    <code>nums = [-2, 0, -1] → 0</code>（不能跳过 0 连接 -2 与 -1）
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 3：单元素</div>
+    <code>nums = [-3] → -3</code>
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 4：题面示例</div>
+    <code>nums = [2, 3, -2, 4] → 6</code>
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 5：全正数</div>
+    <code>nums = [2, 3, 4] → 24</code>（整个数组即最优，与 #53 类同）
+</div>""",
+    },
+
     "word-break": {
         "type": "一维DP",
         "difficulty": "中等",
