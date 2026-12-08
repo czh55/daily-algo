@@ -16254,6 +16254,103 @@ public:
 </div>""",
     },
 
+    "find-minimum-in-rotated-sorted-array": {
+        "type": "二分查找",
+        "difficulty": "中等",
+        "frontend_id": "153",
+        "title": "寻找旋转排序数组中的最小值",
+        "time_complexity": "O(log n)",
+        "space_complexity": "O(1)",
+        "description": """<p>已知一个长度为 <code>n</code> 的数组，预先按照升序排列，经由 <code>1</code> 到 <code>n</code> 次<strong>旋转</strong>后，得到输入数组。例如，原数组 <code>nums = [0,1,2,4,5,6,7]</code> 在变化后可能得到 <code>[4,5,6,7,0,1,2]</code>（旋转 4 次）或 <code>[0,1,2,4,5,6,7]</code>（旋转 7 次，等价于未旋转）。</p>
+<p>给你一个元素值<strong>互不相同</strong>的数组 <code>nums</code>，它原来是一个升序排列的数组，并按上述情形进行了多次旋转。请你找出并返回数组中的<strong>最小元素</strong>。</p>
+<p>你必须设计一个时间复杂度为 <code>O(log n)</code> 的算法解决此问题。</p>
+<p><code>1 ≤ n ≤ 5000</code>，<code>-5000 ≤ nums[i] ≤ 5000</code>，<code>nums</code> 中所有整数互不相同。</p>""",
+        "examples": """<div class="example-block">
+    <h4>示例 1</h4>
+    <div class="example-input">输入：nums = [3,4,5,1,2]</div>
+    <div class="example-output">输出：1</div>
+    <div class="example-explain">原数组为 [1,2,3,4,5]，旋转 3 次得到输入数组。</div>
+</div>
+<div class="example-block">
+    <h4>示例 2</h4>
+    <div class="example-input">输入：nums = [4,5,6,7,0,1,2]</div>
+    <div class="example-output">输出：0</div>
+    <div class="example-explain">原数组为 [0,1,2,4,5,6,7]，旋转 4 次得到输入数组。</div>
+</div>
+<div class="example-block">
+    <h4>示例 3</h4>
+    <div class="example-input">输入：nums = [11,13,15,17]</div>
+    <div class="example-output">输出：11</div>
+    <div class="example-explain">原数组为 [11,13,15,17]，未发生有效旋转（或整圈旋转）。</div>
+</div>""",
+        "var_semantics": """<table class="var-table">
+    <thead><tr><th>变量</th><th>类型</th><th>语义（三句法）</th></tr></thead>
+    <tbody>
+    <tr><td><code>l, r</code></td><td>int</td><td><b>定义</b>：当前仍可能包含全局最小值的区间左右下标<br><b>维护</b>：最小值下标始终在 <code>[l, r]</code> 内；循环条件为 <code>l &lt; r</code>，结束时 <code>l == r</code> 指向答案<br><b>更新</b>：每轮用 <code>mid</code> 与中点右端 <code>nums[r]</code> 比较，排除不可能含最小值的一半</td></tr>
+    <tr><td><code>mid</code></td><td>int</td><td><b>定义</b>：当前区间中点 <code>(l + r) // 2</code><br><b>维护</b>：将区间分为 <code>[l, mid]</code> 与 <code>[mid+1, r]</code>，用 <code>nums[mid]</code> 与 <code>nums[r]</code> 的大小关系判断「最小值」更靠左还是更靠右<br><b>更新</b>：每轮二分重新计算</td></tr>
+    <tr><td><code>nums[mid] vs nums[r]</code></td><td>比较</td><td><b>定义</b>：若 <code>nums[mid] &lt; nums[r]</code>，说明 <code>r</code> 一侧仍保持原升序，最小值在左半含 <code>mid</code>；若 <code>nums[mid] &gt; nums[r]</code>，说明断点在中间右侧，最小值在 <code>[mid+1, r]</code><br><b>维护</b>：元素互不相同，不会出现 <code>nums[mid] == nums[r]</code> 需歧义处理（与 #154 II 不同）<br><b>更新</b>：前者 <code>r = mid</code>，后者 <code>l = mid + 1</code>（注意不能写 <code>r = mid - 1</code>，否则可能丢掉最小值）</td></tr>
+    </tbody>
+</table>""",
+        "thinking_steps": """<p class="thinking-step">1. 暴力：线性扫描找最小值，O(n)——正确但与题面要求的 O(log n) 不符。</p>
+<p class="thinking-step">2. 能不能像 #33 一样「先辨哪半有序」？可以，但本题只求<strong>数值</strong>不要下标，不必比较 <code>target</code>；更关键的是：比较 <code>nums[mid]</code> 与 <code>nums[r]</code> 就能判断最小值落在哪一侧——比「哪半升序」更直接。</p>
+<p class="thinking-step">3. 直觉：<code>nums[r]</code> 是右端点。若 <code>nums[mid] &lt; nums[r]</code>，从 <code>mid</code> 到 <code>r</code> 仍呈升序，说明旋转「断点」不在 <code>(mid, r]</code> 内部，最小值在 <code>[l, mid]</code>；若 <code>nums[mid] &gt; nums[r]</code>，则 <code>mid</code> 仍处在断点左侧的大值区，最小值必在 <code>mid</code> 右侧。</p>
+<p class="thinking-step">4. 手推 <code>[3,4,5,1,2]</code>：<code>l=0,r=4</code>，<code>mid=2, nums[mid]=5 &gt; nums[r]=2</code> → <code>l=3</code>；再 <code>mid=3, 1&lt;2</code> → <code>r=3</code>，退出循环 <code>l=r=3</code>，答案 <code>nums[3]=1</code>。</p>
+<p class="thinking-step">5. 未旋转样例 <code>[11,13,15,17]</code>：始终满足 <code>nums[mid] &lt; nums[r]</code>，不断 <code>r=mid</code> 最终缩到左端，返回 11——与普通升序数组最小值一致。</p>""",
+        "code_steps": """<p class="code-step">1. 初始化 <code>l = 0</code>，<code>r = len(nums) - 1</code></p>
+<p class="code-step">2. 当 <code>l &lt; r</code>：取 <code>mid = (l + r) // 2</code></p>
+<p class="code-step">3. 若 <code>nums[mid] &gt; nums[r]</code>：最小值在右半 → <code>l = mid + 1</code></p>
+<p class="code-step">4. 否则（<code>nums[mid] &lt; nums[r]</code>）：最小值在左半含 <code>mid</code> → <code>r = mid</code></p>
+<p class="code-step">5. 循环结束返回 <code>nums[l]</code>（此时 <code>l == r</code>）</p>""",
+        "code_python": """class Solution:
+    def findMin(self, nums: list[int]) -> int:
+        l, r = 0, len(nums) - 1
+        while l < r:
+            mid = (l + r) // 2
+            if nums[mid] > nums[r]:
+                l = mid + 1
+            else:
+                r = mid
+        return nums[l]""",
+        "code_cpp": """class Solution {
+public:
+    int findMin(vector<int>& nums) {
+        int l = 0, r = (int)nums.size() - 1;
+        while (l < r) {
+            int mid = l + (r - l) / 2;
+            if (nums[mid] > nums[r])
+                l = mid + 1;
+            else
+                r = mid;
+        }
+        return nums[l];
+    }
+};
+// 时间 O(log n)，空间 O(1)""",
+        "pitfalls": """<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> <code>nums[mid] &lt; nums[r]</code> 时应 <code>r = mid</code> 而非 <code>r = mid - 1</code>：最小值可能恰在 <code>mid</code>，错减会漏掉答案。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 循环写 <code>while l &lt;= r</code> 且用 <code>r = mid - 1</code> 的模板：本题应用 <code>while l &lt; r</code>，收缩到单点即答案，结构更干净。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 与 #33 混淆：#33 要判 <code>target</code> 落在哪段升序半区间；本题只比较 <code>mid</code> 与 <code>r</code>，不必显式维护「左半升序」分支。</p>""",
+        "edge_cases": """<div class="edge-case">
+    <div class="edge-label">Case 1：单元素</div>
+    <code>nums = [7] → 7</code>（<code>l=r=0</code>，循环不进入）
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 2：未旋转升序</div>
+    <code>nums = [11, 13, 15, 17] → 11</code>
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 3：最小值在断点</div>
+    <code>nums = [4, 5, 6, 7, 0, 1, 2] → 0</code>
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 4：题面示例</div>
+    <code>nums = [3, 4, 5, 1, 2] → 1</code>
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 5：旋转 1 次</div>
+    <code>nums = [2, 1] → 1</code>（首轮 <code>nums[0]&gt;nums[1]</code>，<code>l=1</code>）
+</div>""",
+    },
+
     "word-break": {
         "type": "一维DP",
         "difficulty": "中等",

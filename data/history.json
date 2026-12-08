@@ -1111,5 +1111,12 @@
     "title": "乘积最大子数组",
     "type": "一维DP",
     "difficulty": "中等"
+  },
+  {
+    "date": "2026-12-08",
+    "slug": "find-minimum-in-rotated-sorted-array",
+    "title": "寻找旋转排序数组中的最小值",
+    "type": "二分查找",
+    "difficulty": "中等"
   }
 ]
