@@ -1118,5 +1118,12 @@
     "title": "寻找旋转排序数组中的最小值",
     "type": "二分查找",
     "difficulty": "中等"
+  },
+  {
+    "date": "2026-12-09",
+    "slug": "find-minimum-in-rotated-sorted-array-ii",
+    "title": "寻找旋转排序数组中的最小值 II",
+    "type": "二分查找",
+    "difficulty": "困难"
   }
 ]

@@ -16351,6 +16351,103 @@ public:
 </div>""",
     },
 
+    "find-minimum-in-rotated-sorted-array-ii": {
+        "type": "二分查找",
+        "difficulty": "困难",
+        "frontend_id": "154",
+        "title": "寻找旋转排序数组中的最小值 II",
+        "time_complexity": "O(log n) 均摊；最坏 O(n)（大量重复且 <code>nums[mid]==nums[r]</code> 时需线性收缩右端）",
+        "space_complexity": "O(1)",
+        "description": """<p>已知一个长度为 <code>n</code> 的数组，预先按照升序排列，经由 <code>1</code> 到 <code>n</code> 次<strong>旋转</strong>后，得到输入数组。例如，原数组 <code>nums = [0,1,4,4,5,6,7]</code> 在旋转 4 次后可能得到 <code>[4,5,6,7,0,1,4]</code>，旋转 7 次则回到 <code>[0,1,4,4,5,6,7]</code>。</p>
+<p>给你一个可能存在<strong>重复元素</strong>的数组 <code>nums</code>，它原来是一个升序排列的数组，并按上述情形进行了多次旋转。请你找出并返回数组中的<strong>最小元素</strong>。</p>
+<p>你必须尽可能减少整个过程的操作步骤。</p>
+<p><code>1 &lt;= n &lt;= 5000</code>，<code>-5000 &lt;= nums[i] &lt;= 5000</code>。</p>
+<p><strong>进阶：</strong>与 <a href="https://leetcode.cn/problems/find-minimum-in-rotated-sorted-array/">#153</a> 类似，但允许重复——相等时无法单凭 <code>mid</code> 与 <code>r</code> 判断最小值在哪一侧，算法复杂度会受影响。</p>""",
+        "examples": """<div class="example-block">
+    <h4>示例 1</h4>
+    <div class="example-input">输入：nums = [1,3,5]</div>
+    <div class="example-output">输出：1</div>
+    <div class="example-explain">无重复元素，与 #153 相同，最小值为 1。</div>
+</div>
+<div class="example-block">
+    <h4>示例 2</h4>
+    <div class="example-input">输入：nums = [2,2,2,0,1]</div>
+    <div class="example-output">输出：0</div>
+    <div class="example-explain">存在多个 2；二分中会遇到 <code>nums[mid]==nums[r]</code>，需收缩右端才能逼近断点处的 0。</div>
+</div>""",
+        "var_semantics": """<table class="var-table">
+    <thead><tr><th>变量</th><th>类型</th><th>语义（三句法）</th></tr></thead>
+    <tbody>
+    <tr><td><code>l, r</code></td><td>int</td><td><b>定义</b>：当前仍可能包含全局最小值的区间左右下标<br><b>维护</b>：最小值始终在 <code>[l, r]</code> 内；循环条件 <code>l &lt; r</code>，结束时 <code>l == r</code> 处为候选答案<br><b>更新</b>：由 <code>mid</code> 与 <code>nums[r]</code> 三分比较决定缩左、缩右或仅 <code>r--</code></td></tr>
+    <tr><td><code>mid</code></td><td>int</td><td><b>定义</b>：<code>(l + r) // 2</code><br><b>维护</b>：将区间分为 <code>[l, mid]</code> 与 <code>[mid+1, r]</code>，用 <code>nums[mid]</code> 与 <code>nums[r]</code> 判断最小值更靠左还是更靠右<br><b>更新</b>：每轮重算</td></tr>
+    <tr><td><code>nums[mid] vs nums[r]</code></td><td>比较</td><td><b>定义</b>：<code>&gt;</code> 时最小值在右半 → <code>l = mid + 1</code>；<code>&lt;</code> 时最小值在左半含 <code>mid</code> → <code>r = mid</code>；<code>==</code> 时无法排除左或右（例如 <code>[2,2,2,0,1]</code> 中多个 2 挡住断点信息）<br><b>维护</b>：相等时 <strong>不能</strong> 随意选半边，但可确定 <code>nums[r]</code> 不是唯一最小值所在（或删去一个与 <code>mid</code> 等价的右端点不影响答案）<br><b>更新</b>：<code>nums[mid] == nums[r]</code> 时执行 <code>r -= 1</code>，缩小搜索范围且保持最小值仍在区间内</td></tr>
+    </tbody>
+</table>""",
+        "thinking_steps": """<p class="thinking-step">1. 暴力：线性扫描 <code>min(nums)</code>，O(n)——正确，但题面要求尽可能少步骤，且与 #153 的二分思路一脉相承。</p>
+<p class="thinking-step">2. 能否直接套用 #153？当元素互异时，<code>nums[mid]</code> 与 <code>nums[r]</code> 只有 &gt; 或 &lt;，逻辑完全相同；一旦出现重复，可能出现 <code>nums[mid] == nums[r]</code>，两种半边都「看起来」合法，硬选 <code>l=mid+1</code> 或 <code>r=mid</code> 都可能丢掉最小值。</p>
+<p class="thinking-step">3. 相等时怎么办？观察：<code>nums[mid]==nums[r]</code> 说明右端点 <code>r</code> 与中间某处同值，若真最小值只在 <code>r</code>，则 <code>mid</code> 处也有同样小值；去掉 <code>r</code> 不会漏掉更小元素。因此安全操作是 <code>r -= 1</code>，牺牲一步 O(1) 换区间仍含答案。</p>
+<p class="thinking-step">4. 手推 <code>[2,2,2,0,1]</code>：多轮可能遇 <code>mid</code> 与 <code>r</code> 均为 2，反复 <code>r--</code> 直至暴露出 <code>0,1</code>，再按 #153 规则落到 0。</p>
+<p class="thinking-step">5. 复杂度直觉：无重复时与 #153 同为 O(log n)；若整段几乎全相同（如 <code>[1,1,1,1]</code>），会退化成接近 O(n) 次 <code>r--</code>——这正是「重复影响复杂度」的答案。</p>""",
+        "code_steps": """<p class="code-step">1. <code>l = 0</code>，<code>r = len(nums) - 1</code></p>
+<p class="code-step">2. 当 <code>l &lt; r</code>：取 <code>mid = (l + r) // 2</code></p>
+<p class="code-step">3. 若 <code>nums[mid] &gt; nums[r]</code>：<code>l = mid + 1</code></p>
+<p class="code-step">4. 若 <code>nums[mid] &lt; nums[r]</code>：<code>r = mid</code></p>
+<p class="code-step">5. 否则（相等）：<code>r -= 1</code></p>
+<p class="code-step">6. 返回 <code>nums[l]</code></p>""",
+        "code_python": """class Solution:
+    def findMin(self, nums: list[int]) -> int:
+        l, r = 0, len(nums) - 1
+        while l < r:
+            mid = (l + r) // 2
+            if nums[mid] > nums[r]:
+                l = mid + 1
+            elif nums[mid] < nums[r]:
+                r = mid
+            else:
+                r -= 1
+        return nums[l]""",
+        "code_cpp": """class Solution {
+public:
+    int findMin(vector<int>& nums) {
+        int l = 0, r = (int)nums.size() - 1;
+        while (l < r) {
+            int mid = l + (r - l) / 2;
+            if (nums[mid] > nums[r])
+                l = mid + 1;
+            else if (nums[mid] < nums[r])
+                r = mid;
+            else
+                --r;
+        }
+        return nums[l];
+    }
+};
+// 均摊 O(log n)，最坏 O(n)""",
+        "pitfalls": """<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> <code>nums[mid] == nums[r]</code> 时仍用 #153 的 <code>r = mid</code> 或 <code>l = mid + 1</code>：可能排除含最小值的半边，WA。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 在相等分支写 <code>l++</code>：左端点也可能是重复大值，但无法保证最小值一定在右侧；标准写法是 <code>r--</code>，与多数题解一致且易证明不丢最小值。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 忽略最坏复杂度：面试中应说明重复很多时可能退化 O(n)，并非严格 O(log n)。</p>""",
+        "edge_cases": """<div class="edge-case">
+    <div class="edge-label">Case 1：单元素</div>
+    <code>nums = [1] → 1</code>
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 2：全相同</div>
+    <code>nums = [1,1,1,1] → 1</code>（不断 <code>r--</code>，线性级收缩）
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 3：无重复（等同 #153）</div>
+    <code>nums = [1,3,5] → 1</code>
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 4：题面示例 2</div>
+    <code>nums = [2,2,2,0,1] → 0</code>
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 5：重复掩盖断点</div>
+    <code>nums = [3,3,1,3] → 1</code>（需正确处理 mid 与 r 相等的情形）
+</div>""",
+    },
+
     "word-break": {
         "type": "一维DP",
         "difficulty": "中等",
