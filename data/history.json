@@ -1125,5 +1125,12 @@
     "title": "寻找旋转排序数组中的最小值 II",
     "type": "二分查找",
     "difficulty": "困难"
+  },
+  {
+    "date": "2026-12-10",
+    "slug": "min-stack",
+    "title": "最小栈",
+    "type": "设计题",
+    "difficulty": "中等"
   }
 ]

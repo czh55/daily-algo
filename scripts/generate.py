@@ -16448,6 +16448,116 @@ public:
 </div>""",
     },
 
+    "min-stack": {
+        "type": "设计题",
+        "difficulty": "中等",
+        "frontend_id": "155",
+        "title": "最小栈",
+        "time_complexity": "各项操作均摊 O(1)",
+        "space_complexity": "O(n)（主栈与辅助栈各最多 n 个元素）",
+        "description": """<p>设计一个支持 <code>push</code>、<code>pop</code>、<code>top</code> 操作，并能在<strong>常数时间</strong>内检索到最小元素的栈。</p>
+<p>实现 <code>MinStack</code> 类：</p>
+<ul>
+<li><code>MinStack()</code> 初始化堆栈对象。</li>
+<li><code>void push(int value)</code> 将元素 <code>value</code> 推入堆栈。</li>
+<li><code>void pop()</code> 删除堆栈顶部的元素。</li>
+<li><code>int top()</code> 获取堆栈顶部的元素。</li>
+<li><code>int getMin()</code> 获取堆栈中的最小元素。</li>
+</ul>
+<p><code>-2<sup>31</sup> &lt;= val &lt;= 2<sup>31</sup> - 1</code>；<code>pop</code>、<code>top</code> 和 <code>getMin</code> 总是在<strong>非空栈</strong>上调用。</p>""",
+        "examples": """<div class="example-block">
+    <h4>示例 1</h4>
+    <div class="example-input">输入：["MinStack","push","push","push","getMin","pop","top","getMin"]<br>[[],[-2],[0],[-3],[],[],[],[]]</div>
+    <div class="example-output">输出：[null,null,null,null,-3,null,0,-2]</div>
+    <div class="example-explain"><code>push(-2)</code> 后最小值为 -2；再 <code>push(0)</code>、<code>push(-3)</code> 后 <code>getMin()</code> 为 -3；<code>pop</code> 弹出 -3 后 <code>top</code> 为 0，<code>getMin</code> 又回到 -2。</div>
+</div>""",
+        "var_semantics": """<table class="var-table">
+    <thead><tr><th>变量</th><th>类型</th><th>语义（三句法）</th></tr></thead>
+    <tbody>
+    <tr><td><code>stk</code></td><td>栈</td><td><b>定义</b>：按入栈顺序保存所有元素，栈顶为最近 <code>push</code> 的值<br><b>维护</b>：<code>top</code>/<code>pop</code> 只操作 <code>stk</code> 栈顶<br><b>更新</b>：<code>push</code> 压入 <code>val</code>；<code>pop</code> 弹出栈顶</td></tr>
+    <tr><td><code>min_stk</code></td><td>栈（辅助）</td><td><b>定义</b>：与 <code>stk</code> 同步长度，栈顶为「当前 <code>stk</code> 中全体元素的最小值」<br><b>维护</b>：任意时刻 <code>min_stk.top() == min(stk)</code>（对当前栈内元素）<br><b>更新</b>：<code>push(v)</code> 时压入 <code>min(v, min_stk.top())</code>（空栈时压 <code>v</code>）；<code>pop</code> 时与 <code>stk</code> 同步弹出</td></tr>
+    </tbody>
+</table>""",
+        "thinking_steps": """<p class="thinking-step">1. 暴力：<code>getMin</code> 时遍历整个栈找最小值，O(n)——<code>push</code>/<code>pop</code> 虽快，但题面要求「常数时间内检索最小元素」。</p>
+<p class="thinking-step">2. 重复在哪里？每次 <code>push</code> 后，「当前最小值」只与<strong>新元素</strong>和<strong>旧最小值</strong>有关，不必每次 <code>getMin</code> 再扫一遍。</p>
+<p class="thinking-step">3. 关键观察：若知道「去掉栈顶之前」的最小值，弹出栈顶后只需看上一层的记录。因此在每个栈层<strong>额外记住当时的全局最小值</strong>即可。</p>
+<p class="thinking-step">4. 实现：主栈存数值，辅助栈存「压入该层后的最小值」；<code>getMin</code> 直接读辅助栈顶。也可单栈存 <code>(val, cur_min)</code> 二元组，语义相同。</p>
+<p class="thinking-step">5. 重复最小值要压多份：例如连续 <code>push(0), push(0)</code>，辅助栈都应为 0，否则 <code>pop</code> 一次后丢失「最小仍是 0」的信息。</p>""",
+        "code_steps": """<p class="code-step">1. 初始化空栈 <code>stk</code> 与 <code>min_stk</code></p>
+<p class="code-step">2. <code>push(val)</code>：<code>stk.push(val)</code>；若 <code>min_stk</code> 空则 <code>min_stk.push(val)</code>，否则 <code>min_stk.push(min(val, min_stk.top()))</code></p>
+<p class="code-step">3. <code>pop()</code>：同时弹出 <code>stk</code> 与 <code>min_stk</code> 栈顶</p>
+<p class="code-step">4. <code>top()</code>：返回 <code>stk.top()</code></p>
+<p class="code-step">5. <code>getMin()</code>：返回 <code>min_stk.top()</code></p>""",
+        "code_python": """class MinStack:
+    def __init__(self):
+        self.stk: list[int] = []
+        self.min_stk: list[int] = []
+
+    def push(self, val: int) -> None:
+        self.stk.append(val)
+        if not self.min_stk:
+            self.min_stk.append(val)
+        else:
+            self.min_stk.append(min(val, self.min_stk[-1]))
+
+    def pop(self) -> None:
+        self.stk.pop()
+        self.min_stk.pop()
+
+    def top(self) -> int:
+        return self.stk[-1]
+
+    def getMin(self) -> int:
+        return self.min_stk[-1]""",
+        "code_cpp": """class MinStack {
+    vector<int> stk;
+    vector<int> minStk;
+
+public:
+    MinStack() {}
+
+    void push(int val) {
+        stk.push_back(val);
+        if (minStk.empty())
+            minStk.push_back(val);
+        else
+            minStk.push_back(min(val, minStk.back()));
+    }
+
+    void pop() {
+        stk.pop_back();
+        minStk.pop_back();
+    }
+
+    int top() {
+        return stk.back();
+    }
+
+    int getMin() {
+        return minStk.back();
+    }
+};""",
+        "pitfalls": """<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 辅助栈只在「出现更小值」时压入：连续相同最小值弹一层后 <code>getMin</code> 会错，应每层都同步压入当前最小值。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> <code>pop</code> 只弹主栈、不弹辅助栈：两栈长度错乱，后续 <code>getMin</code> 读到过期最小值。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 用全局变量 <code>cur_min</code> 且仅在变小才更新：<code>pop</code> 掉唯一最小元素后无法恢复次小，必须用栈记录历史。</p>""",
+        "edge_cases": """<div class="edge-case">
+    <div class="edge-label">Case 1：题面示例</div>
+    <code>-2 → 0 → -3，getMin=-3；pop 后 top=0，getMin=-2</code>
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 2：单调递增</div>
+    <code>push 1,2,3 → getMin 始终 1</code>
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 3：重复最小值</div>
+    <code>push 0,0,0 → getMin=0；连续 pop 两次后 getMin 仍为 0</code>
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 4：INT 边界</div>
+    <code>push -2^31 后 getMin 为该值；再 push 更大值不受影响</code>
+</div>""",
+    },
+
     "word-break": {
         "type": "一维DP",
         "difficulty": "中等",
