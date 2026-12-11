@@ -1132,5 +1132,12 @@
     "title": "最小栈",
     "type": "设计题",
     "difficulty": "中等"
+  },
+  {
+    "date": "2026-12-11",
+    "slug": "intersection-of-two-linked-lists",
+    "title": "相交链表",
+    "type": "链表指针",
+    "difficulty": "简单"
   }
 ]

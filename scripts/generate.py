@@ -16558,6 +16558,95 @@ public:
 </div>""",
     },
 
+    "intersection-of-two-linked-lists": {
+        "type": "链表指针",
+        "difficulty": "简单",
+        "frontend_id": "160",
+        "title": "相交链表",
+        "time_complexity": "O(m + n)（m、n 为两链长度）",
+        "space_complexity": "O(1)（双指针换头写法；哈希表记录 A 的节点为 O(m)）",
+        "description": """<p>给你两个单链表的头节点 <code>headA</code> 和 <code>headB</code>，请你找出并返回两个单链表相交的起始节点。如果两个链表不存在相交节点，返回 <code>null</code>。</p>
+<p>图示两个链表在某一节点处开始共享后续节点（内存中<strong>同一节点对象</strong>）。题目数据保证整个链式结构中<strong>不存在环</strong>。</p>
+<p><strong>注意：</strong>函数返回结果后，链表必须保持其原始结构。相交是「指针相同」，不是「节点值相同」。</p>
+<p><code>1 &lt;= m, n &lt;= 3 × 10<sup>4</sup></code>，<code>1 &lt;= Node.val &lt;= 10<sup>5</sup></code>。</p>""",
+        "examples": """<div class="example-block">
+    <h4>示例 1</h4>
+    <div class="example-input">输入：intersectVal = 8, listA = [4,1,8,4,5], listB = [5,6,1,8,4,5], skipA = 2, skipB = 3</div>
+    <div class="example-output">输出：Intersected at '8'</div>
+    <div class="example-explain">从表头算起，A 相交前有 2 个节点，B 相交前有 3 个节点；值为 8 的节点是同一对象。</div>
+</div>
+<div class="example-block">
+    <h4>示例 2</h4>
+    <div class="example-input">输入：intersectVal = 2, listA = [1,9,1,2,4], listB = [3,2,4], skipA = 3, skipB = 1</div>
+    <div class="example-output">输出：Intersected at '2'</div>
+    <div class="example-explain">相交节点值为 2；A 中与 B 中值为 1 的节点是不同对象，不能按值判相交。</div>
+</div>
+<div class="example-block">
+    <h4>示例 3</h4>
+    <div class="example-input">输入：intersectVal = 0, listA = [2,6,4], listB = [1,5], skipA = 3, skipB = 2</div>
+    <div class="example-output">输出：No intersection</div>
+    <div class="example-explain">两链不相交，返回 <code>null</code>。</div>
+</div>""",
+        "var_semantics": """<table class="var-table">
+    <thead><tr><th>变量</th><th>类型</th><th>语义（三句法）</th></tr></thead>
+    <tbody>
+    <tr><td><code>pa</code></td><td>ListNode*</td><td><b>定义</b>：在链表 A 上行走的指针，走完 A 后从 <code>headB</code> 继续<br><b>维护</b>：与 <code>pb</code> 同步步进；每人走「本链全长 + 对方链前缀」后会在交点相遇（或同时变为 <code>null</code>）<br><b>更新</b>：若 <code>pa</code> 非空则 <code>pa = pa.next</code>，否则 <code>pa = headB</code></td></tr>
+    <tr><td><code>pb</code></td><td>ListNode*</td><td><b>定义</b>：在链表 B 上行走的指针，走完 B 后从 <code>headA</code> 继续<br><b>维护</b>：与 <code>pa</code> 每轮各走一步，保证二者走过的总步数始终相等<br><b>更新</b>：若 <code>pb</code> 非空则 <code>pb = pb.next</code>，否则 <code>pb = headA</code></td></tr>
+    </tbody>
+</table>""",
+        "thinking_steps": """<p class="thinking-step">1. 暴力：二重循环比对 A 中每个节点与 B 中每个节点是否「同一引用」，O(mn)——能过但偏慢。</p>
+<p class="thinking-step">2. 哈希表：先把 A 的所有节点地址放进集合，再扫 B，第一个出现在集合里的节点即交点；时间 O(m+n)、空间 O(m)。</p>
+<p class="thinking-step">3. 重复在哪里？相交后两链后缀完全相同，差的是相交前的「多出段」长度 |m−n|；若能先对齐起点再同步走，相遇处就是交点。</p>
+<p class="thinking-step">4. 对齐写法：先数长度，长链多走 |m−n| 步，再双指针同步 <code>next</code>，直到相等或到尾。</p>
+<p class="thinking-step">5. O(1) 空间的换头技巧：<code>pa</code> 走完 A 改从 <code>headB</code> 走，<code>pb</code> 走完 B 改从 <code>headA</code> 走；两人各走 m+n 步后必在交点相遇，不相交则同时到 <code>null</code>。</p>""",
+        "code_steps": """<p class="code-step">1. 若 <code>headA</code> 或 <code>headB</code> 为空，直接返回 <code>null</code></p>
+<p class="code-step">2. <code>pa = headA</code>，<code>pb = headB</code></p>
+<p class="code-step">3. 当 <code>pa != pb</code> 时：各自前进一步（到尾则换到另一条链的头）</p>
+<p class="code-step">4. 循环结束返回 <code>pa</code>（相交则为交点节点，否则二者皆为 <code>null</code>）</p>""",
+        "code_python": """class Solution:
+    def getIntersectionNode(self, headA: ListNode, headB: ListNode) -> Optional[ListNode]:
+        if not headA or not headB:
+            return None
+        pa, pb = headA, headB
+        while pa is not pb:
+            pa = pa.next if pa else headB
+            pb = pb.next if pb else headA
+        return pa""",
+        "code_cpp": """class Solution {
+public:
+    ListNode *getIntersectionNode(ListNode *headA, ListNode *headB) {
+        if (!headA || !headB) return nullptr;
+        ListNode* pa = headA;
+        ListNode* pb = headB;
+        while (pa != pb) {
+            pa = pa ? pa->next : headB;
+            pb = pb ? pb->next : headA;
+        }
+        return pa;
+    }
+};
+// 时间 O(m+n)，空间 O(1)""",
+        "pitfalls": """<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 按节点<strong>值</strong>相等判断相交：题目强调内存中同一对象；值相同的不同节点不是交点。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 比较时用 <code>pa.val == pb.val</code> 而非 <code>pa == pb</code>（引用相等）：会错选「碰巧同值」的节点。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 换头写法里写成死循环：循环条件必须是 <code>while (pa != pb)</code>，不相交时两者会同时变为 <code>null</code> 而退出。</p>""",
+        "edge_cases": """<div class="edge-case">
+    <div class="edge-label">Case 1：不相交</div>
+    <code>listA = [2,6,4], listB = [1,5] → null</code>（官方示例 3）
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 2：交点在中间</div>
+    <code>官方示例 1：相交节点值 8</code>
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 3：一条链是另一条的后缀</div>
+    <code>A 较短，与 B 从 B 的某一节点起完全相同</code>
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 4：同值不同节点</div>
+    <code>示例 2 中两侧的 1 不是交点，交点为值为 2 的共享节点</code>
+</div>""",
+    },
+
     "word-break": {
         "type": "一维DP",
         "difficulty": "中等",
