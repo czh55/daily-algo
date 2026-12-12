@@ -16647,6 +16647,99 @@ public:
 </div>""",
     },
 
+    "find-peak-element": {
+        "type": "二分查找",
+        "difficulty": "中等",
+        "frontend_id": "162",
+        "title": "寻找峰值",
+        "time_complexity": "O(log n)",
+        "space_complexity": "O(1)",
+        "description": """<p>峰值元素是指其值<strong>严格大于</strong>左右相邻值的元素。</p>
+<p>给你一个整数数组 <code>nums</code>，找到峰值元素并返回其索引。数组可能包含多个峰值，返回<strong>任何一个峰值</strong>的位置即可。</p>
+<p>你可以假设 <code>nums[-1] = nums[n] = -∞</code>（即两端视为负无穷）。</p>
+<p>你必须实现时间复杂度为 <code>O(log n)</code> 的算法。</p>
+<p><code>1 &lt;= nums.length &lt;= 1000</code>，<code>-2<sup>31</sup> &lt;= nums[i] &lt;= 2<sup>31</sup> - 1</code>，且对任意有效 <code>i</code> 有 <code>nums[i] != nums[i + 1]</code>（相邻不等，保证任意区间存在峰值）。</p>""",
+        "examples": """<div class="example-block">
+    <h4>示例 1</h4>
+    <div class="example-input">输入：nums = [1,2,3,1]</div>
+    <div class="example-output">输出：2</div>
+    <div class="example-explain">下标 2 的元素 3 严格大于左右邻居 2 与 1，是峰值。</div>
+</div>
+<div class="example-block">
+    <h4>示例 2</h4>
+    <div class="example-input">输入：nums = [1,2,1,3,5,6,4]</div>
+    <div class="example-output">输出：1 或 5</div>
+    <div class="example-explain">索引 1（值 2）或索引 5（值 6）均可；函数返回其一即可。</div>
+</div>""",
+        "var_semantics": """<table class="var-table">
+    <thead><tr><th>变量</th><th>类型</th><th>语义（三句法）</th></tr></thead>
+    <tbody>
+    <tr><td><code>l, r</code></td><td>int</td><td><b>定义</b>：当前仍可能包含某一峰值的闭区间下标 <code>[l, r]</code><br><b>维护</b>：题目保证区间内总有峰值；循环条件 <code>l &lt; r</code>，结束时 <code>l == r</code> 即为所求峰值下标<br><b>更新</b>：每轮用 <code>mid</code> 与其右邻大小关系，丢弃不可能含峰的一半</td></tr>
+    <tr><td><code>mid</code></td><td>int</td><td><b>定义</b>：当前区间中点 <code>(l + r) // 2</code><br><b>维护</b>：考察 <code>nums[mid]</code> 与 <code>nums[mid+1]</code> 的坡向：上坡说明峰值在右侧，下坡说明峰值在左侧（含 <code>mid</code>）<br><b>更新</b>：每轮二分重新计算</td></tr>
+    <tr><td><code>nums[mid] vs nums[mid+1]</code></td><td>比较</td><td><b>定义</b>：相邻不等保证只有两种关系；<code>nums[mid] &lt; nums[mid+1]</code> 表示从 <code>mid</code> 往右在上升，峰值必在 <code>mid+1</code> 右侧<br><b>维护</b>：若 <code>nums[mid] &gt; nums[mid+1]</code>，则 <code>mid</code> 处已在下降段，峰值在 <code>[l, mid]</code><br><b>更新</b>：上坡 <code>l = mid + 1</code>；下坡 <code>r = mid</code>（不可写成 <code>r = mid - 1</code>，峰可能恰在 <code>mid</code>）</td></tr>
+    </tbody>
+</table>""",
+        "thinking_steps": """<p class="thinking-step">1. 暴力：扫描每个下标 <code>i</code>（首尾用虚拟 <code>-∞</code>），检查是否严格大于两侧邻居，O(n)——正确但不满足 O(log n)。</p>
+<p class="thinking-step">2. 能不能二分？关键不是「值有序」，而是<strong>坡向</strong>：<code>nums[i] &lt; nums[i+1]</code> 说明从 <code>i</code> 向右还在爬山，山上必有峰；反之说明峰在左边或就在 <code>i</code>。</p>
+<p class="thinking-step">3. 重复在哪里？每轮只需看 <code>mid</code> 与 <code>mid+1</code> 一对相邻元素，就能排除一半下标——与 #852 山脉数组找峰顶同质，只是本题允许多峰且不必全局最大。</p>
+<p class="thinking-step">4. 手推 <code>[1,2,3,1]</code>：<code>l=0,r=3</code>，<code>mid=1</code>，<code>2&lt;3</code> 上坡 → <code>l=2</code>；再 <code>mid=2</code>，<code>3&gt;1</code> 下坡 → <code>r=2</code>，退出得下标 2。</p>
+<p class="thinking-step">5. 多峰示例 <code>[1,2,1,3,5,6,4]</code>：算法只追「当前半区间的坡向」，可能落在局部峰 2 或 6，均合法；边界虚拟 <code>-∞</code> 保证单元素与单调段也有峰。</p>""",
+        "code_steps": """<p class="code-step">1. 若长度为 1，直接返回 0</p>
+<p class="code-step">2. 初始化 <code>l = 0</code>，<code>r = len(nums) - 1</code></p>
+<p class="code-step">3. 当 <code>l &lt; r</code>：取 <code>mid = (l + r) // 2</code></p>
+<p class="code-step">4. 若 <code>nums[mid] &lt; nums[mid + 1]</code>：上坡，峰在右侧 → <code>l = mid + 1</code></p>
+<p class="code-step">5. 否则：下坡或平顶不存在（相邻不等），峰在左侧含 <code>mid</code> → <code>r = mid</code></p>
+<p class="code-step">6. 返回 <code>l</code>（此时 <code>l == r</code>）</p>""",
+        "code_python": """class Solution:
+    def findPeakElement(self, nums: list[int]) -> int:
+        l, r = 0, len(nums) - 1
+        while l < r:
+            mid = (l + r) // 2
+            if nums[mid] < nums[mid + 1]:
+                l = mid + 1
+            else:
+                r = mid
+        return l""",
+        "code_cpp": """class Solution {
+public:
+    int findPeakElement(vector<int>& nums) {
+        int l = 0, r = (int)nums.size() - 1;
+        while (l < r) {
+            int mid = l + (r - l) / 2;
+            if (nums[mid] < nums[mid + 1])
+                l = mid + 1;
+            else
+                r = mid;
+        }
+        return l;
+    }
+};
+// 时间 O(log n)，空间 O(1)""",
+        "pitfalls": """<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 下坡时写 <code>r = mid - 1</code>：峰值可能恰在 <code>mid</code>，错减会漏答或陷入错误区间。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 用 <code>nums[mid]</code> 与 <code>nums[mid-1]</code> 比较却照搬「上坡 l=mid+1」符号：方向与 <code>mid+1</code> 版本对调，容易写反分支。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 误以为必须找全局最大峰：题目允许任一局部峰；线性扫描找最大值虽能过部分数据，但不符合 O(log n) 要求。</p>""",
+        "edge_cases": """<div class="edge-case">
+    <div class="edge-label">Case 1：单元素</div>
+    <code>nums = [5] → 0</code>（虚拟两侧为 -∞）
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 2：峰在开头（严格降序）</div>
+    <code>nums = [3, 2, 1] → 0</code>
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 3：峰在末尾（先升后收尾）</div>
+    <code>nums = [1, 2, 3, 1] → 2</code>（官方示例 1）
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 4：多峰任返其一</div>
+    <code>nums = [1, 2, 1, 3, 5, 6, 4] → 1 或 5</code>
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 5：相邻不等保证坡向明确</div>
+    <code>nums = [1, 2] → 1</code>（上坡到底，尾峰）
+</div>""",
+    },
+
     "word-break": {
         "type": "一维DP",
         "difficulty": "中等",

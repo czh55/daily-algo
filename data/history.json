@@ -1139,5 +1139,12 @@
     "title": "相交链表",
     "type": "链表指针",
     "difficulty": "简单"
+  },
+  {
+    "date": "2026-12-12",
+    "slug": "find-peak-element",
+    "title": "寻找峰值",
+    "type": "二分查找",
+    "difficulty": "中等"
   }
 ]
