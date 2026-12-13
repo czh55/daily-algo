@@ -65,6 +65,7 @@ TYPE_CLASS_MAP = {
     "矩阵操作": "matrix",
     "区间合并": "interval",
     "位运算": "bit",
+    "桶排序": "bucket-sort",
 }
 
 # ─── Variable Semantics Data for Core Problem Types ───
@@ -16737,6 +16738,134 @@ public:
 <div class="edge-case">
     <div class="edge-label">Case 5：相邻不等保证坡向明确</div>
     <code>nums = [1, 2] → 1</code>（上坡到底，尾峰）
+</div>""",
+    },
+
+    "maximum-gap": {
+        "type": "桶排序",
+        "difficulty": "中等",
+        "frontend_id": "164",
+        "title": "最大间距",
+        "time_complexity": "O(n)（两遍扫描建桶 + 桶间比较）",
+        "space_complexity": "O(n)（n−1 个桶，每桶仅存 min/max）",
+        "description": """<p>给定一个无序数组 <code>nums</code>，返回<strong>排序后相邻元素的最大差值</strong>。若元素个数小于 2，返回 <code>0</code>。</p>
+<p>必须编写在<strong>线性时间</strong>内运行且使用<strong>线性额外空间</strong>的算法（不允许 O(n log n) 比较排序作为唯一手段）。</p>
+<p><code>1 &lt;= nums.length &lt;= 10<sup>5</sup></code>，<code>0 &lt;= nums[i] &lt;= 10<sup>9</sup></code>。</p>""",
+        "examples": """<div class="example-block">
+    <h4>示例 1</h4>
+    <div class="example-input">输入：nums = [3,6,9,1]</div>
+    <div class="example-output">输出：3</div>
+    <div class="example-explain">排序后为 [1,3,6,9]，相邻最大差为 9−6 = 3（或 6−3 = 3）。</div>
+</div>
+<div class="example-block">
+    <h4>示例 2</h4>
+    <div class="example-input">输入：nums = [10]</div>
+    <div class="example-output">输出：0</div>
+    <div class="example-explain">长度不足 2，无相邻对。</div>
+</div>""",
+        "var_semantics": """<table class="var-table">
+    <thead><tr><th>变量</th><th>类型</th><th>语义（三句法）</th></tr></thead>
+    <tbody>
+    <tr><td><code>lo, hi</code></td><td>int</td><td><b>定义</b>：数组全局最小值与最大值，排序后首尾元素<br><b>维护</b>：一遍线性扫描得到；若 <code>lo == hi</code> 则最大间距为 0<br><b>更新</b>：预处理一次，后续不再变</td></tr>
+    <tr><td><code>bucket_size</code></td><td>int</td><td><b>定义</b>：<code>(hi - lo) / (n - 1)</code> 的整除值（<code>n = len(nums)</code>），将 <code>[lo, hi]</code> 均分成 <code>n−1</code> 段<br><b>维护</b>：抽屉原理：n 个数落在 n−1 个桶里，必有一桶空或多值同桶；<strong>最大间距必出现在相邻非空桶之间</strong>（桶内差不超过 <code>bucket_size</code>）<br><b>更新</b>：若 <code>bucket_size == 0</code>，值域过窄，直接返回 <code>hi - lo</code></td></tr>
+    <tr><td><code>buckets[i].min / .max</code></td><td>pair</td><td><b>定义</b>：第 <code>i</code> 桶内所有落入该段的数的最小值与最大值；空桶记 <code>min=+∞</code>、<code>max=−∞</code><br><b>维护</b>：每个数只更新所在桶的 min/max，桶内不必排序<br><b>更新</b>：下标 <code>i = (num - lo) // bucket_size</code>；同桶多个数只收窄 min/max</td></tr>
+    <tr><td><code>prev_max</code></td><td>int</td><td><b>定义</b>：按桶下标从小到大，上一个<strong>非空桶</strong>的 <code>max</code>；初始为 <code>lo</code>（全局最小在首桶）<br><b>维护</b>：跳过空桶；候选间距为当前非空桶的 <code>min − prev_max</code><br><b>更新</b>：处理完当前桶后 <code>prev_max = buckets[i].max</code></td></tr>
+    <tr><td><code>ans</code></td><td>int</td><td><b>定义</b>：迄今为止见到的最大相邻间距（桶间意义下的下界）<br><b>维护</b>：每遇到一个非空桶，用 <code>bucket.min − prev_max</code> 尝试更新<br><b>更新</b>：<code>ans = max(ans, bucket.min − prev_max)</code></td></tr>
+    </tbody>
+</table>""",
+        "thinking_steps": """<p class="thinking-step">1. 暴力：先排序再扫相邻差，O(n log n)——正确但违反「线性时间」约束。</p>
+<p class="thinking-step">2. 能不能不排序？我们要的是<strong>排序后相邻</strong>的最大间隔；若把值域 <code>[lo, hi]</code> 切成 <code>n−1</code> 个等宽桶，每个桶宽 <code>bucket_size = (hi−lo)/(n−1)</code>，则同一桶内任意两数差 ≤ <code>bucket_size−1</code>，不可能贡献全局最大间距。</p>
+<p class="thinking-step">3. 抽屉原理：n 个数放进 n−1 个桶，至少一个桶空。最大间距一定横跨某个空桶——等于「右侧非空桶最小值 − 左侧非空桶最大值」，只需记录每桶 min/max，按桶序比较。</p>
+<p class="thinking-step">4. 手推 <code>[3,6,9,1]</code>：<code>lo=1, hi=9, n=4</code>，<code>bucket_size=8/3=2</code>。桶 0：[1,3]，桶 1：空，桶 2：[6,9]。间距：3−1=2（同桶忽略更优）、6−3=3、9−6=3 → 答案 3。</p>
+<p class="thinking-step">5. 特例：<code>bucket_size==0</code> 时全体挤在窄区间，最大间距就是 <code>hi−lo</code>；长度 &lt; 2 直接返回 0。</p>""",
+        "code_steps": """<p class="code-step">1. 若 <code>len(nums) &lt; 2</code>，返回 0</p>
+<p class="code-step">2. 线性求 <code>lo、hi</code>；若 <code>lo == hi</code>，返回 0</p>
+<p class="code-step">3. <code>n = len(nums)</code>，<code>bucket_size = (hi - lo) // (n - 1)</code>；若 <code>bucket_size == 0</code>，返回 <code>hi - lo</code></p>
+<p class="code-step">4. 建 <code>n−1</code> 个桶，每桶 <code>(min=+∞, max=−∞)</code></p>
+<p class="code-step">5. 对每个 <code>num</code>：<code>idx = (num - lo) // bucket_size</code>（注意 <code>hi</code> 落最后一桶），更新该桶 min/max</p>
+<p class="code-step">6. <code>prev_max = lo</code>，<code>ans = 0</code>；从左到右扫桶，跳过空桶，否则 <code>ans = max(ans, bucket.min - prev_max)</code>，再 <code>prev_max = bucket.max</code></p>
+<p class="code-step">7. 返回 <code>ans</code></p>""",
+        "code_python": """class Solution:
+    def maximumGap(self, nums: list[int]) -> int:
+        n = len(nums)
+        if n < 2:
+            return 0
+        lo, hi = min(nums), max(nums)
+        if lo == hi:
+            return 0
+        bucket_size = (hi - lo) // (n - 1)
+        if bucket_size == 0:
+            return hi - lo
+        bucket_count = n - 1
+        buckets_min = [10**20] * bucket_count
+        buckets_max = [-10**20] * bucket_count
+        for num in nums:
+            idx = (num - lo) // bucket_size
+            if idx == bucket_count:
+                idx = bucket_count - 1
+            buckets_min[idx] = min(buckets_min[idx], num)
+            buckets_max[idx] = max(buckets_max[idx], num)
+        ans = 0
+        prev_max = lo
+        for i in range(bucket_count):
+            if buckets_min[i] > buckets_max[i]:
+                continue
+            ans = max(ans, buckets_min[i] - prev_max)
+            prev_max = buckets_max[i]
+        return ans""",
+        "code_cpp": """class Solution {
+public:
+    int maximumGap(vector<int>& nums) {
+        int n = (int)nums.size();
+        if (n < 2) return 0;
+        int lo = nums[0], hi = nums[0];
+        for (int x : nums) {
+            lo = min(lo, x);
+            hi = max(hi, x);
+        }
+        if (lo == hi) return 0;
+        int bucketSize = (hi - lo) / (n - 1);
+        if (bucketSize == 0) return hi - lo;
+        int bucketCount = n - 1;
+        vector<int> bMin(bucketCount, INT_MAX), bMax(bucketCount, INT_MIN);
+        for (int num : nums) {
+            int idx = (num - lo) / bucketSize;
+            if (idx == bucketCount) idx = bucketCount - 1;
+            bMin[idx] = min(bMin[idx], num);
+            bMax[idx] = max(bMax[idx], num);
+        }
+        int ans = 0, prevMax = lo;
+        for (int i = 0; i < bucketCount; ++i) {
+            if (bMin[i] == INT_MAX) continue;
+            ans = max(ans, bMin[i] - prevMax);
+            prevMax = bMax[i];
+        }
+        return ans;
+    }
+};
+// 时间 O(n)，空间 O(n)""",
+        "pitfalls": """<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 在桶内排序或比较桶内所有相邻差：浪费且仍可能漏掉跨桶最大间距；只需每桶 min/max。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> <code>hi</code> 映射桶下标越界：当 <code>(hi-lo)</code> 恰为 <code>bucket_size</code> 的整数倍时，<code>hi</code> 会算出下标 <code>n-1</code>，应压入最后一桶 <code>n-2</code>。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 忘记 <code>bucket_size==0</code> 分支：值域宽度小于 <code>n-1</code> 时整除为 0，不能再除，应直接返回 <code>hi-lo</code>。</p>""",
+        "edge_cases": """<div class="edge-case">
+    <div class="edge-label">Case 1：长度 1</div>
+    <code>nums = [10] → 0</code>
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 2：全相同</div>
+    <code>nums = [5,5,5] → 0</code>
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 3：官方示例</div>
+    <code>nums = [3,6,9,1] → 3</code>
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 4：两个元素</div>
+    <code>nums = [1, 1000000000] → 999999999</code>（仅一对相邻）
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 5：窄值域多元素</div>
+    <code>nums = [1,2,3,4,5] → 1</code>（排序后相邻差均为 1）
 </div>""",
     },
 

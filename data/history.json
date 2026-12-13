@@ -1146,5 +1146,12 @@
     "title": "寻找峰值",
     "type": "二分查找",
     "difficulty": "中等"
+  },
+  {
+    "date": "2026-12-13",
+    "slug": "maximum-gap",
+    "title": "最大间距",
+    "type": "桶排序",
+    "difficulty": "中等"
   }
 ]
