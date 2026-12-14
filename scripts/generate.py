@@ -16869,6 +16869,120 @@ public:
 </div>""",
     },
 
+    "compare-version-numbers": {
+        "type": "双指针",
+        "difficulty": "中等",
+        "frontend_id": "165",
+        "title": "比较版本号",
+        "time_complexity": "O(max(n, m))（n、m 为两串长度，每位修订号最多扫一遍）",
+        "space_complexity": "O(1)（双指针原地解析；若 split 成数组则为 O(n+m)）",
+        "description": """<p>给你两个<strong>版本号字符串</strong> <code>version1</code> 和 <code>version2</code>，请你比较它们。版本号由被点 <code>'.'</code> 分开的修订号组成。<strong>修订号的值</strong>是它<strong>转换为整数</strong>并忽略前导零。</p>
+<p>比较版本号时，请按<strong>从左到右的顺序</strong>依次比较它们的修订号。如果其中一个版本字符串的修订号较少，则将缺失的修订号视为 <code>0</code>。</p>
+<p>返回规则：若 <code>version1 &lt; version2</code> 返回 <code>-1</code>；若 <code>version1 &gt; version2</code> 返回 <code>1</code>；否则返回 <code>0</code>。</p>
+<p><code>1 &lt;= version1.length, version2.length &lt;= 500</code>，仅含数字与 <code>'.'</code>，且均为有效版本号。</p>""",
+        "examples": """<div class="example-block">
+    <h4>示例 1</h4>
+    <div class="example-input">输入：version1 = "1.2", version2 = "1.10"</div>
+    <div class="example-output">输出：-1</div>
+    <div class="example-explain">第二段修订号：2 &lt; 10，故 version1 &lt; version2。</div>
+</div>
+<div class="example-block">
+    <h4>示例 2</h4>
+    <div class="example-input">输入：version1 = "1.01", version2 = "1.001"</div>
+    <div class="example-output">输出：0</div>
+    <div class="example-explain">忽略前导零，"01" 与 "001" 均为整数 1。</div>
+</div>
+<div class="example-block">
+    <h4>示例 3</h4>
+    <div class="example-input">输入：version1 = "1.0", version2 = "1.0.0.0"</div>
+    <div class="example-output">输出：0</div>
+    <div class="example-explain">修订号较少的一侧，缺失段按 0 比较。</div>
+</div>""",
+        "var_semantics": """<table class="var-table">
+    <thead><tr><th>变量</th><th>类型</th><th>语义（三句法）</th></tr></thead>
+    <tbody>
+    <tr><td><code>i, j</code></td><td>int</td><td><b>定义</b>：<code>version1</code>、<code>version2</code> 上当前要解析的<strong>下一段修订号</strong>的起始下标<br><b>维护</b>：每比完一对修订号后，分别跳到下一个 <code>'.'</code> 之后；若某串已扫完则对应指针停在串尾<br><b>更新</b>：读完一段数字后，若 <code>i &lt; n</code> 且当前为 <code>'.'</code> 则 <code>i++</code> 跳过点号（<code>j</code> 同理）</td></tr>
+    <tr><td><code>v1, v2</code></td><td>int</td><td><b>定义</b>：本轮从两串各解析出的<strong>当前修订号</strong>（按题意转整数，前导零自然消失）<br><b>维护</b>：每轮外层循环开头置 0；在内层从 <code>i/j</code> 起连续读数字字符累加 <code>v = v*10 + digit</code>，遇 <code>'.'</code> 或串尾停止<br><b>更新</b>：若某串已无字符可读，该侧 <code>v</code> 保持 0（缺失修订号）</td></tr>
+    <tr><td><code>n, m</code></td><td>int</td><td><b>定义</b>：两版本串长度<br><b>维护</b>：循环条件 <code>i &lt; n or j &lt; m</code>：任一侧还有未比较的修订段就继续<br><b>更新</b>：初始化后不变</td></tr>
+    </tbody>
+</table>""",
+        "thinking_steps": """<p class="thinking-step">1. 暴力思路：把两串按 <code>'.'</code> 切成数组，逐段转成整数比较；较短的一侧后面补 0。正确，但会多占 O(n+m) 空间。</p>
+<p class="thinking-step">2. 重复在哪里？每一「段」的比较规则相同：读数字 → 比大小 → 不等则返回答案。不必真的 split，只需知道下一段从哪开始。</p>
+<p class="thinking-step">3. 用双指针 <code>i、j</code> 分别停在两串当前段起点；每轮把连续数字解析成 <code>v1、v2</code>（前导零在累加时自动等价于整数比较），比完再跳过点号。</p>
+<p class="thinking-step">4. 坑在「字符串比较」：不能用 <code>"2" &gt; "10"</code> 的字典序；必须按整数比，故示例 <code>1.2</code> 与 <code>1.10</code> 得 -1。</p>
+<p class="thinking-step">5. 当一侧已结束、另一侧还有段时，已结束侧本轮 <code>v=0</code>，等价于官方「缺失修订号视为 0」。</p>""",
+        "code_steps": """<p class="code-step">1. <code>n, m = len(version1), len(version2)</code>，<code>i = j = 0</code></p>
+<p class="code-step">2. 当 <code>i &lt; n or j &lt; m</code>：本轮 <code>v1 = v2 = 0</code></p>
+<p class="code-step">3. 从 <code>i</code> 起读 <code>version1</code> 的数字直到 <code>'.'</code> 或结尾，累加得 <code>v1</code>，指针移到段末；若还有 <code>'.'</code> 则 <code>i++</code> 跳过</p>
+<p class="code-step">4. 对 <code>version2</code> 与 <code>j</code> 做同样操作得 <code>v2</code></p>
+<p class="code-step">5. 若 <code>v1 &gt; v2</code> 返回 <code>1</code>，若 <code>v1 &lt; v2</code> 返回 <code>-1</code>；否则继续下一轮</p>
+<p class="code-step">6. 所有段均相等，返回 <code>0</code></p>""",
+        "code_python": """class Solution:
+    def compareVersion(self, version1: str, version2: str) -> int:
+        n, m = len(version1), len(version2)
+        i = j = 0
+        while i < n or j < m:
+            v1 = v2 = 0
+            while i < n and version1[i] != '.':
+                v1 = v1 * 10 + int(version1[i])
+                i += 1
+            while j < m and version2[j] != '.':
+                v2 = v2 * 10 + int(version2[j])
+                j += 1
+            if i < n:
+                i += 1  # 跳过 '.'
+            if j < m:
+                j += 1
+            if v1 > v2:
+                return 1
+            if v1 < v2:
+                return -1
+        return 0""",
+        "code_cpp": """class Solution {
+public:
+    int compareVersion(string version1, string version2) {
+        int n = version1.size(), m = version2.size();
+        int i = 0, j = 0;
+        while (i < n || j < m) {
+            int v1 = 0, v2 = 0;
+            while (i < n && version1[i] != '.') {
+                v1 = v1 * 10 + (version1[i] - '0');
+                i++;
+            }
+            while (j < m && version2[j] != '.') {
+                v2 = v2 * 10 + (version2[j] - '0');
+                j++;
+            }
+            if (i < n) i++;
+            if (j < m) j++;
+            if (v1 > v2) return 1;
+            if (v1 < v2) return -1;
+        }
+        return 0;
+    }
+};
+// 时间 O(max(n,m))，空间 O(1)""",
+        "pitfalls": """<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 直接按字符串字典序比较每一段：<code>"2" &gt; "10"</code> 为真，但整数 2 &lt; 10，必须 parse 成 int 再比。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 忘记较短版本缺失段等价于 0：<code>1.0</code> 与 <code>1.0.0</code> 应返回 0，循环要在「任一侧还有未读段或当前段」意义下继续直到双指针都越界。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 解析完数字后无条件 <code>i++</code>：串尾没有 <code>'.'</code> 时不要多跳，应仅在 <code>i &lt; n</code>（且刚读完一段）时跳过点号。</p>""",
+        "edge_cases": """<div class="edge-case">
+    <div class="edge-label">Case 1：前导零</div>
+    <code>version1 = "1.01", version2 = "1.001" → 0</code>
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 2：段数不同</div>
+    <code>version1 = "1.0", version2 = "1.0.0.0" → 0</code>
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 3：数值差在较长段</div>
+    <code>version1 = "1.2", version2 = "1.10" → -1</code>
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 4：单段版本</div>
+    <code>version1 = "2", version2 = "2.0.0" → 0</code>
+</div>""",
+    },
+
     "word-break": {
         "type": "一维DP",
         "difficulty": "中等",

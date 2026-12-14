@@ -1153,5 +1153,12 @@
     "title": "最大间距",
     "type": "桶排序",
     "difficulty": "中等"
+  },
+  {
+    "date": "2026-12-14",
+    "slug": "compare-version-numbers",
+    "title": "比较版本号",
+    "type": "双指针",
+    "difficulty": "中等"
   }
 ]
