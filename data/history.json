@@ -1160,5 +1160,12 @@
     "title": "比较版本号",
     "type": "双指针",
     "difficulty": "中等"
+  },
+  {
+    "date": "2026-12-15",
+    "slug": "fraction-to-recurring-decimal",
+    "title": "分数到小数",
+    "type": "数学模拟",
+    "difficulty": "中等"
   }
 ]

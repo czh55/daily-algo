@@ -16983,6 +16983,129 @@ public:
 </div>""",
     },
 
+    "fraction-to-recurring-decimal": {
+        "type": "数学模拟",
+        "difficulty": "中等",
+        "frontend_id": "166",
+        "title": "分数到小数",
+        "time_complexity": "O(k)（k 为输出小数位数，题目保证答案长度 &lt; 10⁴）",
+        "space_complexity": "O(k)（哈希表记录出现过的余数及在答案中的下标）",
+        "description": """<p>给定两个整数，分别表示分数的分子 <code>numerator</code> 和分母 <code>denominator</code>，以<strong>字符串形式返回小数</strong>。</p>
+<p>如果小数部分为循环小数，则将循环的部分括在括号内。若存在多个答案，返回任意一个即可。对于所有给定输入，保证答案字符串长度小于 <code>10<sup>4</sup></code>。</p>
+<p><strong>注意：</strong>若分数可表示为有限小数，则<strong>必须</strong>返回有限形式（不能多写无意义的循环括号）。</p>
+<p><code>-2<sup>31</sup> &lt;= numerator, denominator &lt;= 2<sup>31</sup> - 1</code>，<code>denominator != 0</code>。</p>""",
+        "examples": """<div class="example-block">
+    <h4>示例 1</h4>
+    <div class="example-input">输入：numerator = 1, denominator = 2</div>
+    <div class="example-output">输出："0.5"</div>
+    <div class="example-explain">1 ÷ 2 = 0.5，有限小数，无需括号。</div>
+</div>
+<div class="example-block">
+    <h4>示例 2</h4>
+    <div class="example-input">输入：numerator = 2, denominator = 1</div>
+    <div class="example-output">输出："2"</div>
+    <div class="example-explain">整除，无小数点。</div>
+</div>
+<div class="example-block">
+    <h4>示例 3</h4>
+    <div class="example-input">输入：numerator = 4, denominator = 333</div>
+    <div class="example-output">输出："0.(012)"</div>
+    <div class="example-explain">竖式除法余数开始重复，循环节为 012。</div>
+</div>""",
+        "var_semantics": """<table class="var-table">
+    <thead><tr><th>变量</th><th>类型</th><th>语义（三句法）</th></tr></thead>
+    <tbody>
+    <tr><td><code>a, b</code></td><td>long / int</td><td><b>定义</b>：分子、分母的<strong>绝对值</strong>，用于竖式除法（符号单独处理）<br><b>维护</b>：初始化后只参与整除与取余，符号由 <code>neg = (分子&lt;0) XOR (分母&lt;0)</code> 决定<br><b>更新</b>：<code>a = abs(numerator)</code>，<code>b = abs(denominator)</code> 一次完成</td></tr>
+    <tr><td><code>rem</code></td><td>int</td><td><b>定义</b>：当前竖式一步后的<strong>余数</strong>（下一阶段被除数）<br><b>维护</b>：整数部分算完后 <code>rem = a % b</code>；小数每位：<code>rem = (rem*10) % b</code><br><b>更新</b>：若 <code>rem == 0</code> 则有限小数，结束；若 <code>rem</code> 曾在表中出现过则进入循环节</td></tr>
+    <tr><td><code>idx</code></td><td>map[int,int]</td><td><b>定义</b>：<strong>余数 → 该余数首次出现时答案串的下标</strong>（用于插入 <code>'('</code>）<br><b>维护</b>：每在余数非零且未见过时，<code>idx[rem] = len(ans)</code>（紧接即将写入的一位之前）<br><b>更新</b>：再次见到同一 <code>rem</code> 时，在 <code>idx[rem]</code> 处插入 <code>'('</code> 并追加 <code>')'</code></td></tr>
+    <tr><td><code>ans</code></td><td>list[str] / string</td><td><b>定义</b>：正在构造的结果字符串（含可选负号、整数部分、<code>'.'</code> 与小数位）<br><b>维护</b>：先写符号与 <code>str(a//b)</code>；有余数则写 <code>'.'</code> 再循环乘 10 取商<br><b>更新</b>：每位商 <code>rem*10//b</code> 追加到 <code>ans</code></td></tr>
+    </tbody>
+</table>""",
+        "thinking_steps": """<p class="thinking-step">1. 暴力：用 Python <code>decimal</code> 或高精度一直除下去再肉眼找循环——不可控且违背「模拟竖式」考点。</p>
+<p class="thinking-step">2. 小学竖式：先整数商，余数乘 10 再除，得到的商即下一位小数；余数为 0 则停（有限小数）。</p>
+<p class="thinking-step">3. 重复在哪里？<strong>余数一旦重复，后续商序列必然重复</strong>（因为下一步只由当前余数唯一决定）。所以用哈希表记录「余数第一次出现时在答案里的位置」即可标出循环节起点。</p>
+<p class="thinking-step">4. 符号与边界：结果正负看分子分母异号；<code>numerator=0</code> 直接 <code>"0"</code>；不能对整除结果多写 <code>".0"</code>（示例 2/1 → <code>"2"</code>）。</p>
+<p class="thinking-step">5. 实现注意 <code>INT_MIN</code> 取绝对值溢出：先转 <code>long long</code>（C++）或 Python 自带大整数再取 abs。</p>""",
+        "code_steps": """<p class="code-step">1. 若 <code>numerator == 0</code> 返回 <code>"0"</code></p>
+<p class="code-step">2. <code>neg = (numerator &lt; 0) ^ (denominator &lt; 0)</code>，<code>a, b = abs(分子), abs(分母)</code></p>
+<p class="code-step">3. 构造答案：若 <code>neg</code> 加 <code>'-'</code>，追加整数部分 <code>a // b</code></p>
+<p class="code-step">4. <code>rem = a % b</code>；若 <code>rem == 0</code> 返回（无小数点）</p>
+<p class="code-step">5. 追加 <code>'.'</code>，<code>idx = {}</code>；当 <code>rem != 0</code>：若 <code>rem in idx</code> 则插入 <code>'('</code> 并加 <code>')'</code> 后 break</p>
+<p class="code-step">6. 否则 <code>idx[rem] = len(ans)</code>，<code>rem *= 10</code>，追加 <code>str(rem // b)</code>，<code>rem %= b</code></p>
+<p class="code-step">7. 拼接并返回字符串</p>""",
+        "code_python": """class Solution:
+    def fractionToDecimal(self, numerator: int, denominator: int) -> str:
+        if numerator == 0:
+            return "0"
+        neg = (numerator < 0) ^ (denominator < 0)
+        a, b = abs(numerator), abs(denominator)
+        ans = ["-"] if neg else []
+        ans.append(str(a // b))
+        rem = a % b
+        if rem == 0:
+            return "".join(ans)
+        ans.append(".")
+        idx = {}  # 余数 -> 循环左括号应插入的下标
+        while rem:
+            if rem in idx:
+                ans.insert(idx[rem], "(")
+                ans.append(")")
+                break
+            idx[rem] = len(ans)
+            rem *= 10
+            ans.append(str(rem // b))
+            rem %= b
+        return "".join(ans)""",
+        "code_cpp": """class Solution {
+public:
+    string fractionToDecimal(int numerator, int denominator) {
+        if (numerator == 0) return "0";
+        using ll = long long;
+        bool neg = (numerator < 0) ^ (denominator < 0);
+        ll a = llabs((ll)numerator), b = llabs((ll)denominator);
+        string ans;
+        if (neg) ans.push_back('-');
+        ans += to_string(a / b);
+        ll rem = a % b;
+        if (rem == 0) return ans;
+        ans.push_back('.');
+        unordered_map<ll, int> idx;
+        while (rem) {
+            if (idx.count(rem)) {
+                ans.insert(idx[rem], "(");
+                ans.push_back(')');
+                break;
+            }
+            idx[rem] = ans.size();
+            rem *= 10;
+            ans.push_back('0' + rem / b);
+            rem %= b;
+        }
+        return ans;
+    }
+};
+// 时间 O(k)，空间 O(k)""",
+        "pitfalls": """<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 忘记在<strong>写入下一位商之前</strong>记录 <code>idx[rem]</code>：括号应标在「该余数第一次将要产出的那位」之前，顺序错会导致 <code>0.(012)</code> 变成错误分界。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 整除时仍输出 <code>".0"</code>：余数为 0 应直接返回整数串，不要加点。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> <code>numerator = INT_MIN</code> 时 C++ 中 <code>abs(numerator)</code> 仍溢出，必须先转成 <code>long long</code> 再 <code>llabs</code>。</p>""",
+        "edge_cases": """<div class="edge-case">
+    <div class="edge-label">Case 1：分子为 0</div>
+    <code>numerator = 0, denominator = 3 → "0"</code>
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 2：整除</div>
+    <code>numerator = 2, denominator = 1 → "2"</code>
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 3：结果为负</div>
+    <code>numerator = -1, denominator = 2 → "-0.5"</code>
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 4：循环小数</div>
+    <code>numerator = 1, denominator = 3 → "0.(3)"</code>
+</div>""",
+    },
+
     "word-break": {
         "type": "一维DP",
         "difficulty": "中等",
