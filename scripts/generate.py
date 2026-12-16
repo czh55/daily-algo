@@ -4279,6 +4279,96 @@ public:
 </div>""",
     },
 
+    "two-sum-ii-input-array-is-sorted": {
+        "type": "双指针",
+        "difficulty": "中等",
+        "frontend_id": "167",
+        "title": "两数之和 II - 输入有序数组",
+        "time_complexity": "O(n)",
+        "space_complexity": "O(1)",
+        "description": """<p>给你一个下标从 <strong>1</strong> 开始的整数数组 <code>numbers</code>，该数组已按<strong>非递减顺序</strong>排列。</p>
+<p>请你从数组中找出满足相加之和等于目标数 <code>target</code> 的<strong>两个</strong>数，分别记为 <code>numbers[index<sub>1</sub>]</code> 与 <code>numbers[index<sub>2</sub>]</code>，其中 <code>1 &lt;= index<sub>1</sub> &lt; index<sub>2</sub> &lt;= numbers.length</code>。</p>
+<p>以长度为 2 的整数数组 <code>[index<sub>1</sub>, index<sub>2</sub>]</code> 的形式返回这两个下标。可以假设每个输入<strong>只对应唯一的答案</strong>，且<strong>不可以</strong>重复使用同一元素；要求只使用常数级额外空间。</p>""",
+        "examples": """<div class="example-block">
+    <h4>示例 1</h4>
+    <div class="example-input">输入：numbers = [2,7,11,15], target = 9</div>
+    <div class="example-output">输出：[1,2]</div>
+    <div class="example-explain">2 与 7 之和为 9，下标 1 与 2（题目为 1 基下标）。</div>
+</div>
+<div class="example-block">
+    <h4>示例 2</h4>
+    <div class="example-input">输入：numbers = [2,3,4], target = 6</div>
+    <div class="example-output">输出：[1,3]</div>
+    <div class="example-explain">2 与 4 之和为 6。</div>
+</div>
+<div class="example-block">
+    <h4>示例 3</h4>
+    <div class="example-input">输入：numbers = [-1,0], target = -1</div>
+    <div class="example-output">输出：[1,2]</div>
+</div>""",
+        "var_semantics": """<table class="var-table">
+    <thead><tr><th>变量</th><th>类型</th><th>语义（三句法）</th></tr></thead>
+    <tbody>
+    <tr><td><code>l, r</code></td><td>int</td><td><b>定义</b>：当前候选数对的左右下标（0 基），保证 <code>l &lt; r</code><br><b>维护</b>：初始 <code>l=0, r=n-1</code>，覆盖最小值与最大值的配对，再逐对缩小搜索范围<br><b>更新</b>：若 <code>numbers[l]+numbers[r] &lt; target</code> 则 <code>l++</code>（需要更大和）；若更大则 <code>r--</code>；相等则找到答案</td></tr>
+    <tr><td><code>sum</code></td><td>int</td><td><b>定义</b>：当前两指针所指元素之和<br><b>维护</b>：每轮由 <code>numbers[l]</code> 与 <code>numbers[r]</code> 即时算出<br><b>更新</b>：<code>sum = numbers[l] + numbers[r]</code>，据此决定移动哪一侧指针</td></tr>
+    </tbody>
+</table>""",
+        "thinking_steps": """<p class="thinking-step">1. 与 #1 两数之和类似，但数组有序且要返回<strong>1 基下标</strong>。暴力双重循环 O(n²)，<code>n=3×10⁴</code> 偏紧。</p>
+<p class="thinking-step">2. 若仍用哈希表，O(n) 可行，但题面要求<strong>常数空间</strong>——有序性还没用上。</p>
+<p class="thinking-step">3. 固定较小值 <code>numbers[l]</code> 时，较大值应在右侧；若把 <code>r</code> 左移，和只会更小。所以有序数组上「找配对」适合双指针：一头最小、一头最大。</p>
+<p class="thinking-step">4. 若当前和 &lt; target，说明配对太小，只能让左指针右移（换更大的左端）；若和 &gt; target，只能右指针左移。每步至少排除一个下标，共 O(n) 次。</p>
+<p class="thinking-step">5. 唯一答案保证找到即停；返回时把 0 基下标 <code>+1</code> 即可。</p>""",
+        "code_steps": """<p class="code-step">1. <code>l = 0</code>，<code>r = len(numbers) - 1</code></p>
+<p class="code-step">2. 当 <code>l &lt; r</code>：计算 <code>s = numbers[l] + numbers[r]</code></p>
+<p class="code-step">3. 若 <code>s == target</code>，返回 <code>[l + 1, r + 1]</code>（转为 1 基下标）</p>
+<p class="code-step">4. 若 <code>s &lt; target</code>，<code>l++</code>；否则 <code>r--</code></p>
+<p class="code-step">5. 题目保证有解，循环内必返回</p>""",
+        "code_python": """class Solution:
+    def twoSum(self, numbers: list[int], target: int) -> list[int]:
+        l, r = 0, len(numbers) - 1
+        while l < r:
+            s = numbers[l] + numbers[r]
+            if s == target:
+                return [l + 1, r + 1]  # 题目要求 1 基下标
+            if s < target:
+                l += 1
+            else:
+                r -= 1
+        return []""",
+        "code_cpp": """class Solution {
+public:
+    vector<int> twoSum(vector<int>& numbers, int target) {
+        int l = 0, r = (int)numbers.size() - 1;
+        while (l < r) {
+            long long s = (long long)numbers[l] + numbers[r];
+            if (s == target)
+                return {l + 1, r + 1};  // 1 基下标
+            if (s < target)
+                l++;
+            else
+                r--;
+        }
+        return {};
+    }
+};
+// 时间 O(n)，空间 O(1)""",
+        "pitfalls": """<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 返回的是<strong>1 基下标</strong> <code>[index1, index2]</code>，不是 0 基，也不要返回值本身。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 和与 <code>target</code> 比较时建议用 <code>long long</code>（C++）或注意溢出：两数可达 ±1000，和仍在 int 内，但养成习惯更稳。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> <code>s &lt; target</code> 时只能 <code>l++</code>；<code>s &gt; target</code> 时只能 <code>r--</code>。搞反会漏解或死循环。</p>""",
+        "edge_cases": """<div class="edge-case">
+    <div class="edge-label">Case 1：含负数</div>
+    <code>numbers = [-1, 0], target = -1 → [1, 2]</code>
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 2：最短长度</div>
+    <code>numbers = [1, 2], target = 3 → [1, 2]</code>
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 3：答案在两端</div>
+    <code>numbers = [1, 2, 3, 4, 4, 9, 56, 90], target = 91 → [7, 8]</code>（最小与最大元配成 target）
+</div>""",
+    },
+
     "add-two-numbers": {
         "type": "链表指针",
         "difficulty": "中等",

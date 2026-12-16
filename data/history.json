@@ -1167,5 +1167,12 @@
     "title": "分数到小数",
     "type": "数学模拟",
     "difficulty": "中等"
+  },
+  {
+    "date": "2026-12-16",
+    "slug": "two-sum-ii-input-array-is-sorted",
+    "title": "两数之和 II - 输入有序数组",
+    "type": "双指针",
+    "difficulty": "中等"
   }
 ]
