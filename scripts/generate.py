@@ -17196,6 +17196,103 @@ public:
 </div>""",
     },
 
+    "excel-sheet-column-title": {
+        "type": "数学模拟",
+        "difficulty": "简单",
+        "frontend_id": "168",
+        "title": "Excel 表列名称",
+        "time_complexity": "O(log₂₆ n)（每次将 n 缩减约 26 倍，等价于结果字符串长度）",
+        "space_complexity": "O(log₂₆ n)（存放结果字符，或原地拼接到字符串前）",
+        "description": """<p>给你一个整数 <code>columnNumber</code>，返回它在 Excel 表中相对应的列名称。</p>
+<p>例如：<code>A → 1</code>，<code>B → 2</code>，…，<code>Z → 26</code>，<code>AA → 27</code>，<code>AB → 28</code>，…</p>
+<p><code>1 &lt;= columnNumber &lt;= 2<sup>31</sup> - 1</code></p>""",
+        "examples": """<div class="example-block">
+    <h4>示例 1</h4>
+    <div class="example-input">输入：columnNumber = 1</div>
+    <div class="example-output">输出："A"</div>
+    <div class="example-explain">最小列号对应单字母 A。</div>
+</div>
+<div class="example-block">
+    <h4>示例 2</h4>
+    <div class="example-input">输入：columnNumber = 28</div>
+    <div class="example-output">输出："AB"</div>
+    <div class="example-explain">27 为 AA，28 为 AB。</div>
+</div>
+<div class="example-block">
+    <h4>示例 3</h4>
+    <div class="example-input">输入：columnNumber = 701</div>
+    <div class="example-output">输出："ZY"</div>
+    <div class="example-explain">26×26 + 25 = 701，最高位 Z、次位 Y。</div>
+</div>
+<div class="example-block">
+    <h4>示例 4</h4>
+    <div class="example-input">输入：columnNumber = 2147483647</div>
+    <div class="example-output">输出："FXSHRXW"</div>
+    <div class="example-explain">接近 int 上界的列名，验证无溢出且长度正确。</div>
+</div>""",
+        "var_semantics": """<table class="var-table">
+    <thead><tr><th>变量</th><th>类型</th><th>语义（三句法）</th></tr></thead>
+    <tbody>
+    <tr><td><code>n</code></td><td>int</td><td><b>定义</b>：输入列号 <code>columnNumber</code>，在循环中逐层「剥掉」最低位字母对应的 1~26 权值<br><b>维护</b>：只要 <code>n &gt; 0</code> 就继续生成一位；循环结束时 <code>n</code> 应为 0<br><b>更新</b>：每轮先 <code>n -= 1</code>（把 1 起始映射对齐到 0 起始），再 <code>n //= 26</code></td></tr>
+    <tr><td><code>rem</code></td><td>int</td><td><b>定义</b>：<code>n -= 1</code> 之后，当前最低「数位」在 0~25 之间，对应字母 <code>A + rem</code><br><b>维护</b>：仅在每轮循环内使用，不写回状态<br><b>更新</b>：<code>rem = n % 26</code>，紧接着输出 <code>chr(ord('A') + rem)</code></td></tr>
+    <tr><td><code>ans</code></td><td>list[str] / string</td><td><b>定义</b>：从低到高收集到的字母序列（最后需反转才是 MSB→LSB 的列名）<br><b>维护</b>：每轮在尾部（或头部）追加一位字母<br><b>更新</b>：推荐 <code>ans.append(字母)</code> 后 <code>return ''.join(ans[::-1])</code>，或 <code>ans = 字母 + ans</code> 前置拼接</td></tr>
+    </tbody>
+</table>""",
+        "thinking_steps": """<p class="thinking-step">1. 暴力：从 1 开始模拟 Excel 列名递增（A,B,…,Z,AA,…），数到 <code>columnNumber</code> 为止——每步可能要进位多位，最坏 O(n)，<code>n≈2×10⁹</code> 不可接受。</p>
+<p class="thinking-step">2. 像 26 进制？试 <code>28</code>：若直接 <code>28 % 26 = 2 → C</code>、<code>28//26 = 1 → A</code> 会得到 <code>AC</code>，正确答案却是 <code>AB</code>。说明这不是普通的 0 起始进制。</p>
+<p class="thinking-step">3. 差异在哪：<strong>Excel 没有「0」这一位</strong>，只有 1~26 对应 A~Z；<code>26</code> 是 <code>Z</code> 而不是 <code>AZ</code> 或 <code>1Z</code>。等价于每位的权是 26 的幂，但数字从 1 计数——可看成「每次取最低位前先整体减 1」，把 1~26 平移到 0~25 再 mod 26。</p>
+<p class="thinking-step">4. 手推 <code>n=26</code>：减 1 得 25，<code>25%26=25→Z</code>，<code>n=0</code> 结束，结果 <code>Z</code>（不是 <code>AZ</code>）。<code>n=27</code>：25→Z 后 <code>n=1</code>；再减 1 得 0，<code>0%26=0→A</code>，反转得 <code>AZ</code>… 等等 27 应为 AA。再推：27 减 1=26，26%26=0→A，n=1；1减1=0，0%26=0→A，ans=[A,A]→AA ✓。</p>
+<p class="thinking-step">5. 统一写法：<code>while n: n -= 1; ans += chr(n%26+'A'); n //= 26</code>，最后反转字符串即可。</p>""",
+        "code_steps": """<p class="code-step">1. 初始化空结果 <code>ans</code>（列表或字符串），<code>n = columnNumber</code></p>
+<p class="code-step">2. <code>while n &gt; 0</code>：<code>n -= 1</code></p>
+<p class="code-step">3. 追加当前最低位字母：<code>chr(ord('A') + n % 26)</code>（Python 可用 <code>chr(n % 26 + ord('A'))</code>）</p>
+<p class="code-step">4. <code>n //= 26</code>，回到步骤 2</p>
+<p class="code-step">5. 将 <code>ans</code> 反转后拼接返回（若采用头插法则无需反转）</p>""",
+        "code_python": """class Solution:
+    def convertToTitle(self, columnNumber: int) -> str:
+        ans = []
+        n = columnNumber
+        while n:
+            n -= 1
+            ans.append(chr(ord("A") + n % 26))
+            n //= 26
+        return "".join(ans[::-1])""",
+        "code_cpp": """class Solution {
+public:
+    string convertToTitle(int columnNumber) {
+        string ans;
+        long long n = columnNumber;
+        while (n > 0) {
+            n -= 1;
+            ans.push_back('A' + n % 26);
+            n /= 26;
+        }
+        reverse(ans.begin(), ans.end());
+        return ans;
+    }
+};
+// 时间 O(log n)，空间 O(log n)""",
+        "pitfalls": """<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 直接当 26 进制、<strong>不做 <code>n -= 1</code></strong>：会把 26 编成 <code>AZ</code>、28 编成 <code>AC</code> 等，与 Excel 规则不符。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 字母顺序反了：低位先算出来，若忘记 <code>reverse</code>（或头插），会得到左右颠倒的列名。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 用 <code>n % 26 == 0</code> 特判补 <code>Z</code> 的写法容易写乱进位；统一「先减一再取模」更不容易错。</p>""",
+        "edge_cases": """<div class="edge-case">
+    <div class="edge-label">Case 1：最小输入</div>
+    <code>columnNumber = 1 → "A"</code>
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 2：单字母边界 Z</div>
+    <code>columnNumber = 26 → "Z"</code>（不是 AZ）
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 3：进位到双字母</div>
+    <code>columnNumber = 27 → "AA"</code>
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 4：大整数</div>
+    <code>columnNumber = 2147483647 → "FXSHRXW"</code>（官方示例 4）
+</div>""",
+    },
+
     "word-break": {
         "type": "一维DP",
         "difficulty": "中等",
