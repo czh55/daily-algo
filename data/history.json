@@ -1181,5 +1181,12 @@
     "title": "Excel 表列名称",
     "type": "数学模拟",
     "difficulty": "简单"
+  },
+  {
+    "date": "2026-12-18",
+    "slug": "majority-element",
+    "title": "多数元素",
+    "type": "摩尔投票",
+    "difficulty": "简单"
   }
 ]

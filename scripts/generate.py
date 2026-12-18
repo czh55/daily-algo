@@ -66,6 +66,7 @@ TYPE_CLASS_MAP = {
     "区间合并": "interval",
     "位运算": "bit",
     "桶排序": "bucket-sort",
+    "摩尔投票": "boyer-moore",
 }
 
 # ─── Variable Semantics Data for Core Problem Types ───
@@ -17290,6 +17291,90 @@ public:
 <div class="edge-case">
     <div class="edge-label">Case 4：大整数</div>
     <code>columnNumber = 2147483647 → "FXSHRXW"</code>（官方示例 4）
+</div>""",
+    },
+
+    "majority-element": {
+        "type": "摩尔投票",
+        "difficulty": "简单",
+        "frontend_id": "169",
+        "title": "多数元素",
+        "time_complexity": "O(n)（一趟扫描数组，每个元素常数时间更新计数）",
+        "space_complexity": "O(1)（除输入外只维护候选者与票数两个标量；哈希计数需 O(k) 额外空间，k 为不同元素个数）",
+        "description": """<p>给定一个大小为 <code>n</code> 的数组 <code>nums</code>，返回其中的多数元素。多数元素是指在数组中出现次数 <strong>大于</strong> <code>⌊n/2⌋</code> 的元素。</p>
+<p>你可以假设数组是非空的，并且给定的数组总是存在多数元素。</p>
+<p><code>1 &lt;= n &lt;= 5 × 10<sup>4</sup></code>，<code>-10<sup>9</sup> &lt;= nums[i] &lt;= 10<sup>9</sup></code></p>""",
+        "examples": """<div class="example-block">
+    <h4>示例 1</h4>
+    <div class="example-input">输入：nums = [3,2,3]</div>
+    <div class="example-output">输出：3</div>
+    <div class="example-explain">3 出现 2 次，超过 ⌊3/2⌋=1，是多数元素。</div>
+</div>
+<div class="example-block">
+    <h4>示例 2</h4>
+    <div class="example-input">输入：nums = [2,2,1,1,1,2,2]</div>
+    <div class="example-output">输出：2</div>
+    <div class="example-explain">2 出现 4 次，超过 ⌊7/2⌋=3。</div>
+</div>""",
+        "var_semantics": """<table class="var-table">
+    <thead><tr><th>变量</th><th>类型</th><th>语义（三句法）</th></tr></thead>
+    <tbody>
+    <tr><td><code>candidate</code></td><td>int</td><td><b>定义</b>：当前「多数票」押注的元素值；遍历结束后在题设保证存在唯一多数元素时，即为所求答案<br><b>维护</b>：仅在 <code>count == 0</code> 时更换人选，否则沿用当前候选<br><b>更新</b>：票数归零时 <code>candidate = nums[i]</code>，否则不因见到其他值而轻易改选（交给 <code>count</code> 消长）</td></tr>
+    <tr><td><code>count</code></td><td>int</td><td><b>定义</b>：当前候选相对「假想对手」的净票数（同值 +1，异值 −1）<br><b>维护</b>：初值 0；与 <code>candidate</code> 成对出现，<code>count==0</code> 表示上一轮「两派」完全抵消，需要重新提名<br><b>更新</b>：若 <code>nums[i] == candidate</code> 则 <code>count += 1</code>，否则 <code>count -= 1</code></td></tr>
+    <tr><td><code>i</code></td><td>int / 游标</td><td><b>定义</b>：从左到右扫描 <code>nums</code> 的下标<br><b>维护</b>：每轮处理恰好一个 <code>nums[i]</code>，保证每个元素参与一次投票<br><b>更新</b>：<code>i</code> 自 0 增至 <code>n-1</code>，循环结束返回 <code>candidate</code></td></tr>
+    </tbody>
+</table>""",
+        "thinking_steps": """<p class="thinking-step">1. 暴力：两层循环数每个值出现次数，或排序后取中间下标 <code>nums[n//2]</code>——可行但排序 O(n log n)，双计数最坏 O(n²)。</p>
+<p class="thinking-step">2. 哈希表 <code>freq[x]</code> 统计频次，边扫边更新，一旦某值计数 <code>&gt; n//2</code> 即可提前返回——时间 O(n)，空间 O(k)，k 为不同元素个数，未满足进阶 O(1) 空间。</p>
+<p class="thinking-step">3. 找规律：多数元素票数严格过半，与其它所有元素「一对一消掉」后仍会剩余。想象两派对决：不同值相遇就同归于尽（count−1），同党相遇则势力 +1（count+1）；整局结束后还在台上的党派首领就是多数元素。</p>
+<p class="thinking-step">4. 这就是 Boyer–Moore 投票：维护候选 <code>candidate</code> 与净票 <code>count</code>。<code>count==0</code> 时把当前元素设为新人；否则与候选相同则 +1，不同则 −1。手推 <code>[2,2,1,1,1,2,2]</code>：最终 candidate=2。</p>
+<p class="thinking-step">5. 本题保证<strong>一定存在</strong>多数元素，故一趟结束无需再验证频次；若只是「可能存在」的变种，扫完后还需再数一遍 candidate 确认。</p>""",
+        "code_steps": """<p class="code-step">1. <code>candidate = 0</code>，<code>count = 0</code>（初值任意，首轮 <code>count==0</code> 会立刻吸纳 <code>nums[0]</code>）</p>
+<p class="code-step">2. 遍历每个 <code>num in nums</code>：若 <code>count == 0</code>，令 <code>candidate = num</code></p>
+<p class="code-step">3. 若 <code>num == candidate</code> 则 <code>count += 1</code>，否则 <code>count -= 1</code></p>
+<p class="code-step">4. 循环结束后返回 <code>candidate</code>（本题无需二次计数）</p>""",
+        "code_python": """class Solution:
+    def majorityElement(self, nums: list[int]) -> int:
+        candidate = 0
+        count = 0
+        for num in nums:
+            if count == 0:
+                candidate = num
+            count += 1 if num == candidate else -1
+        return candidate""",
+        "code_cpp": """class Solution {
+public:
+    int majorityElement(vector<int>& nums) {
+        int candidate = 0;
+        int count = 0;
+        for (int num : nums) {
+            if (count == 0) {
+                candidate = num;
+            }
+            count += (num == candidate) ? 1 : -1;
+        }
+        return candidate;
+    }
+};
+// 时间 O(n)，空间 O(1)""",
+        "pitfalls": """<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 把「超过一半」理解成 <code>&gt;= n/2</code>：必须是 <strong>严格大于</strong> <code>⌊n/2⌋</code>；本题保证存在，否则哈希或二次验证都需谨慎。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 在<strong>不保证存在多数元素</strong>的题里直接返回 <code>candidate</code>：投票结束后再扫一遍确认 <code>candidate</code> 频次 &gt; n/2。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 先写 <code>count -= 1</code> 再判断 <code>count == 0</code> 换候选，顺序写反会导致漏提名；推荐标准写法：<code>count==0</code> 先换候选，再按是否同值更新 <code>count</code>。</p>""",
+        "edge_cases": """<div class="edge-case">
+    <div class="edge-label">Case 1：单元素</div>
+    <code>nums = [1] → 1</code>
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 2：全部相同</div>
+    <code>nums = [5,5,5,5] → 5</code>
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 3：两值对峙多数派明确</div>
+    <code>nums = [3,2,3] → 3</code>（官方示例 1）
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 4：交错出现但票数过半</div>
+    <code>nums = [2,2,1,1,1,2,2] → 2</code>（官方示例 2）
 </div>""",
     },
 
