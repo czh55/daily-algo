@@ -1188,5 +1188,12 @@
     "title": "多数元素",
     "type": "摩尔投票",
     "difficulty": "简单"
+  },
+  {
+    "date": "2026-12-19",
+    "slug": "excel-sheet-column-number",
+    "title": "Excel 表列序号",
+    "type": "数学模拟",
+    "difficulty": "简单"
   }
 ]

@@ -17294,6 +17294,90 @@ public:
 </div>""",
     },
 
+    "excel-sheet-column-number": {
+        "type": "数学模拟",
+        "difficulty": "简单",
+        "frontend_id": "171",
+        "title": "Excel 表列序号",
+        "time_complexity": "O(m)（m 为列名字符串长度，每位常数时间递推）",
+        "space_complexity": "O(1)（除输入外只维护一个累加标量）",
+        "description": """<p>给你一个字符串 <code>columnTitle</code>，表示 Excel 表格中的列名称。返回<strong>该列名称对应的列序号</strong>。</p>
+<p>例如：<code>A → 1</code>，<code>B → 2</code>，…，<code>Z → 26</code>，<code>AA → 27</code>，<code>AB → 28</code>，…</p>
+<p><code>1 &lt;= columnTitle.length &lt;= 7</code>，列名仅由大写英文字母组成。</p>""",
+        "examples": """<div class="example-block">
+    <h4>示例 1</h4>
+    <div class="example-input">输入：columnTitle = "A"</div>
+    <div class="example-output">输出：1</div>
+    <div class="example-explain">最短列名，单字母 A 对应序号 1。</div>
+</div>
+<div class="example-block">
+    <h4>示例 2</h4>
+    <div class="example-input">输入：columnTitle = "AB"</div>
+    <div class="example-output">输出：28</div>
+    <div class="example-explain">A 为第 1 位、B 为第 26 位：1×26 + 2 = 28。</div>
+</div>
+<div class="example-block">
+    <h4>示例 3</h4>
+    <div class="example-input">输入：columnTitle = "ZY"</div>
+    <div class="example-output">输出：701</div>
+    <div class="example-explain">Z→26，Y→25：26×26 + 25 = 701。</div>
+</div>""",
+        "var_semantics": """<table class="var-table">
+    <thead><tr><th>变量</th><th>类型</th><th>语义（三句法）</th></tr></thead>
+    <tbody>
+    <tr><td><code>ans</code></td><td>int</td><td><b>定义</b>：当前已读前缀所代表的 Excel 列序号，初值 0<br><b>维护</b>：从左到右每读入一位字母后，<code>ans</code> 表示「前缀列名」的数值<br><b>更新</b>：见 <code>d</code> 一行，<code>ans = ans * 26 + d</code>（霍纳法则 / 进制累加）</td></tr>
+    <tr><td><code>d</code></td><td>int</td><td><b>定义</b>：当前字符在 Excel 字母表中的「数位值」，<code>A→1</code>，…，<code>Z→26</code>（注意不是 0 起始）<br><b>维护</b>：每轮仅由当前字符 <code>c</code> 计算得到，不写回循环外状态<br><b>更新</b>：<code>d = ord(c) - ord('A') + 1</code>（大写 A~Z）</td></tr>
+    <tr><td><code>c</code></td><td>char</td><td><b>定义</b>：<code>columnTitle</code> 从左到右的当前位字母<br><b>维护</b>：for 循环迭代变量，保证从左（高位）到右（低位）处理<br><b>更新</b>：每轮取下一个字符，对应 Excel 列名的高位到低位</td></tr>
+    </tbody>
+</table>""",
+        "thinking_steps": """<p class="thinking-step">1. 暴力：从列号 1 开始按 Excel 规则自增列名（A,B,…,Z,AA,…），直到字符串等于 <code>columnTitle</code> 再返回序号——列号可能很大，不可接受。</p>
+<p class="thinking-step">2. 与 #168「数→名」互为逆运算：那边是「先减一再 mod 26」从低位剥字母；这边应从左到右把每一位并进总数。</p>
+<p class="thinking-step">3. 试 <code>"AB"</code>：若把字母当 0 起始（A=0,B=1），得 0×26+1=1 再… 会错。Excel 没有 0，<strong>A=1, B=2, …, Z=26</strong>。</p>
+<p class="thinking-step">4. 看成 26 进制但数位范围 1~26：已读前缀 <code>P</code>，再接字母 <code>c</code> 相当于 <code>P × 26 + value(c)</code>。例：<code>""</code>→读 A：<code>0×26+1=1</code>；再读 B：<code>1×26+2=28</code> ✓。</p>
+<p class="thinking-step">5. 验证 <code>"ZY"</code>：Z 得 26；再 Y：<code>26×26+25=701</code> ✓。一趟扫描即可。</p>""",
+        "code_steps": """<p class="code-step">1. <code>ans = 0</code></p>
+<p class="code-step">2. 从左到右遍历 <code>columnTitle</code> 每个字符 <code>c</code></p>
+<p class="code-step">3. <code>d = ord(c) - ord('A') + 1</code></p>
+<p class="code-step">4. <code>ans = ans * 26 + d</code></p>
+<p class="code-step">5. 遍历结束返回 <code>ans</code></p>""",
+        "code_python": """class Solution:
+    def titleToNumber(self, columnTitle: str) -> int:
+        ans = 0
+        for c in columnTitle:
+            ans = ans * 26 + (ord(c) - ord("A") + 1)
+        return ans""",
+        "code_cpp": """class Solution {
+public:
+    int titleToNumber(string columnTitle) {
+        long long ans = 0;
+        for (char c : columnTitle) {
+            ans = ans * 26 + (c - 'A' + 1);
+        }
+        return (int)ans;
+    }
+};
+// 时间 O(m)，空间 O(1)""",
+        "pitfalls": """<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 把 <code>A</code> 当成 0：<code>ans * 26 + (c-'A')</code> 会让 <code>"A"→0</code>、<code>"B"→1</code>，整体少 1。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 从右往左算却忘记与 #168 配套的「减一」规则，容易和数→名的逻辑混用写错。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> C++ 中 <code>ans</code> 用 <code>int</code> 累乘：本题 <code>m≤7</code> 最大约 <code>8×10⁹</code>，仍建议用 <code>long long</code> 中间计算更稳妥。</p>""",
+        "edge_cases": """<div class="edge-case">
+    <div class="edge-label">Case 1：单字母最小</div>
+    <code>columnTitle = "A" → 1</code>
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 2：单字母 Z</div>
+    <code>columnTitle = "Z" → 26</code>
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 3：双字母进位</div>
+    <code>columnTitle = "AA" → 27</code>
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 4：较长列名上界</div>
+    <code>columnTitle = "FXSHRXW" → 2147483647</code>（与 #168 示例 4 互逆）
+</div>""",
+    },
+
     "majority-element": {
         "type": "摩尔投票",
         "difficulty": "简单",
