@@ -1195,5 +1195,12 @@
     "title": "Excel 表列序号",
     "type": "数学模拟",
     "difficulty": "简单"
+  },
+  {
+    "date": "2026-12-20",
+    "slug": "factorial-trailing-zeroes",
+    "title": "阶乘后的零",
+    "type": "数学模拟",
+    "difficulty": "中等"
   }
 ]

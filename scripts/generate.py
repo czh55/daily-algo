@@ -17378,6 +17378,89 @@ public:
 </div>""",
     },
 
+    "factorial-trailing-zeroes": {
+        "type": "数学模拟",
+        "difficulty": "中等",
+        "frontend_id": "172",
+        "title": "阶乘后的零",
+        "time_complexity": "O(log₅ n)（每次把 n 除以 5，循环次数约为 log₅ n）",
+        "space_complexity": "O(1)（除输入外只维护累加标量）",
+        "description": """<p>给定一个整数 <code>n</code>，返回 <code>n!</code> 结果中<strong>尾随零</strong>的数量。</p>
+<p>提示：<code>n! = n × (n - 1) × (n - 2) × … × 3 × 2 × 1</code>。</p>
+<p><code>0 ≤ n ≤ 10<sup>4</sup></code></p>""",
+        "examples": """<div class="example-block">
+    <h4>示例 1</h4>
+    <div class="example-input">输入：n = 3</div>
+    <div class="example-output">输出：0</div>
+    <div class="example-explain">3! = 6，末尾没有 0。</div>
+</div>
+<div class="example-block">
+    <h4>示例 2</h4>
+    <div class="example-input">输入：n = 5</div>
+    <div class="example-output">输出：1</div>
+    <div class="example-explain">5! = 120，末尾有 1 个 0。</div>
+</div>
+<div class="example-block">
+    <h4>示例 3</h4>
+    <div class="example-input">输入：n = 0</div>
+    <div class="example-output">输出：0</div>
+    <div class="example-explain">约定 0! = 1，不含尾随零。</div>
+</div>""",
+        "var_semantics": """<table class="var-table">
+    <thead><tr><th>变量</th><th>类型</th><th>语义（三句法）</th></tr></thead>
+    <tbody>
+    <tr><td><code>ans</code></td><td>int</td><td><b>定义</b>：<code>n!</code> 末尾 0 的个数，初值 0<br><b>维护</b>：每累加一批「含因子 5 的乘数」贡献，<code>ans</code> 单调不减<br><b>更新</b>：每轮 <code>ans += n // 5</code>（见 <code>n</code> 的更新后含义：当前阶乘段内 5 的幂次计数）</td></tr>
+    <tr><td><code>n</code></td><td>int</td><td><b>定义</b>：循环中每次除以 5 后的商，表示「按 5 的幂次分层统计」时的有效上界<br><b>维护</b>：初值为题目输入；<code>n &gt; 0</code> 时继续统计更高阶的 25、125… 带来的额外因子 5<br><b>更新</b>：<code>n = n // 5</code>；下一轮 <code>n // 5</code> 等价于累加 <code>⌊n/25⌋</code>、<code>⌊n/125⌋</code> …</td></tr>
+    </tbody>
+</table>""",
+        "thinking_steps": """<p class="thinking-step">1. 暴力：真的算 <code>n!</code> 再数末尾有几个 0——<code>n</code> 可到 10<sup>4</sup>，阶乘远超 64 位整数，不可行。</p>
+<p class="thinking-step">2. 尾随零来自乘积中的因子 10；而 <code>10 = 2 × 5</code>。在 <code>1..n</code> 的乘积里，因子 2 永远比因子 5 多，所以<strong>尾随零的个数 = 因子 5 的个数</strong>。</p>
+<p class="thinking-step">3. 贡献因子 5 的数：5, 10, 15, … 各至少 1 个 5，共 <code>⌊n/5⌋</code> 个「至少一次」；但 25, 50, … 各多贡献一个 5，要再加 <code>⌊n/25⌋</code>；125 再加 <code>⌊n/125⌋</code> …</p>
+<p class="thinking-step">4. 公式：<code>ans = ⌊n/5⌋ + ⌊n/25⌋ + ⌊n/125⌋ + …</code>，等价于循环 <code>while n: n//=5; ans+=n</code>。</p>
+<p class="thinking-step">5. 验 <code>n=5</code>：<code>⌊5/5⌋=1</code>，其余项为 0 → 1 ✓。<code>n=25</code>：<code>5+1=6</code>（25! 末尾 6 个零）✓。</p>""",
+        "code_steps": """<p class="code-step">1. <code>ans = 0</code></p>
+<p class="code-step">2. 当 <code>n &gt; 0</code> 时循环：<code>n = n // 5</code>，<code>ans += n</code></p>
+<p class="code-step">3. 返回 <code>ans</code></p>""",
+        "code_python": """class Solution:
+    def trailingZeroes(self, n: int) -> int:
+        ans = 0
+        while n:
+            n //= 5
+            ans += n
+        return ans""",
+        "code_cpp": """class Solution {
+public:
+    int trailingZeroes(int n) {
+        int ans = 0;
+        while (n) {
+            n /= 5;
+            ans += n;
+        }
+        return ans;
+    }
+};
+// 时间 O(log₅ n)，空间 O(1)""",
+        "pitfalls": """<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 只算 <code>n / 5</code> 一次就返回：漏掉 <code>25, 50, …</code> 带来的第二个因子 5（应用累加 <code>n/25, n/125…</code> 或 while 写法）。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 去数因子 2 的个数：尾随零由「2 和 5 配对」决定，阶乘里 2 更多，数 2 得不到答案。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 误以为要构造 <code>n!</code> 或字符串反转数末尾零：既慢又溢出，与题意「只问个数」不符。</p>""",
+        "edge_cases": """<div class="edge-case">
+    <div class="edge-label">Case 1：无尾随零</div>
+    <code>n = 3 → 0</code>（3! = 6）
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 2：首次出现零</div>
+    <code>n = 5 → 1</code>（5! = 120）
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 3：n = 0</div>
+    <code>n = 0 → 0</code>（0! = 1，循环不进入）
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 4：含 25 的额外因子</div>
+    <code>n = 25 → 6</code>（⌊25/5⌋ + ⌊25/25⌋ = 5 + 1）
+</div>""",
+    },
+
     "majority-element": {
         "type": "摩尔投票",
         "difficulty": "简单",

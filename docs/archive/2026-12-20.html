@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>阶乘后的零 | 每日算法 · 变量语义法</title>
+    <link rel="stylesheet" href="../style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <header class="site-header">
+        <div class="container">
+            <a href="../index.html" class="logo">
+                <span class="logo-icon">&#x25B3;</span>
+            </a>
+            <span class="header-date">2026-12-20</span>
+        </div>
+    </header>
+
+    <main class="container">
+        <article class="problem-card">
+            <!-- 题头 -->
+            <header class="problem-header">
+                <div class="problem-meta">
+                    <span class="problem-id">#172</span>
+                    <span class="problem-type tag-math-sim">数学模拟</span>
+                    <span class="problem-difficulty difficulty-medium">中等</span>
+                </div>
+                <h1 class="problem-title">阶乘后的零</h1>
+                <a href="https://leetcode.cn/problems/factorial-trailing-zeroes/" class="problem-link" target="_blank" rel="noopener">
+                    在 LeetCode 上查看 &#8599;
+                </a>
+            </header>
+
+            <section class="section audio-section">
+                <h2 class="section-title">
+                    <span class="section-icon">&#x1F3A7;</span>
+                    语音讲解
+                </h2>
+                <p class="audio-hint">开车或通勤时可听，跟着思路走一遍</p>
+                <div class="audio-player-wrap">
+                    <audio controls preload="metadata" class="audio-player" id="audio-2026-12-20">
+                        <source src="../audio/2026-12-20.mp3" type="audio/mpeg">
+                        您的浏览器不支持音频播放
+                    </audio>
+                    <div class="playback-speed" aria-label="播放速度">
+                        <span class="speed-label">速度</span>
+                        <button type="button" class="speed-btn" onclick="setSpeed('2026-12-20', 0.75)">0.75x</button>
+                        <button type="button" class="speed-btn active" onclick="setSpeed('2026-12-20', 1)">1x</button>
+                        <button type="button" class="speed-btn" onclick="setSpeed('2026-12-20', 1.25)">1.25x</button>
+                        <button type="button" class="speed-btn" onclick="setSpeed('2026-12-20', 1.5)">1.5x</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 题目描述 -->
+            <section class="section">
+                <h2 class="section-title">
+                    <span class="section-icon">&#x1F4CB;</span>
+                    题目描述
+                </h2>
+                <div class="problem-description">
+                    <p>给定一个整数 <code>n</code>，返回 <code>n!</code> 结果中<strong>尾随零</strong>的数量。</p>
+<p>提示：<code>n! = n × (n - 1) × (n - 2) × … × 3 × 2 × 1</code>。</p>
+<p><code>0 ≤ n ≤ 10<sup>4</sup></code></p>
+                </div>
+                <div class="example-block">
+    <h4>示例 1</h4>
+    <div class="example-input">输入：n = 3</div>
+    <div class="example-output">输出：0</div>
+    <div class="example-explain">3! = 6，末尾没有 0。</div>
+</div>
+<div class="example-block">
+    <h4>示例 2</h4>
+    <div class="example-input">输入：n = 5</div>
+    <div class="example-output">输出：1</div>
+    <div class="example-explain">5! = 120，末尾有 1 个 0。</div>
+</div>
+<div class="example-block">
+    <h4>示例 3</h4>
+    <div class="example-input">输入：n = 0</div>
+    <div class="example-output">输出：0</div>
+    <div class="example-explain">约定 0! = 1，不含尾随零。</div>
+</div>
+            </section>
+
+            <!-- 模拟答题者思考 -->
+            <section class="section">
+                <h2 class="section-title">
+                    <span class="section-icon">&#x1F4AD;</span>
+                    模拟答题者思考
+                </h2>
+                <div class="thinking-steps">
+                    <p class="thinking-step">1. 暴力：真的算 <code>n!</code> 再数末尾有几个 0——<code>n</code> 可到 10<sup>4</sup>，阶乘远超 64 位整数，不可行。</p>
+<p class="thinking-step">2. 尾随零来自乘积中的因子 10；而 <code>10 = 2 × 5</code>。在 <code>1..n</code> 的乘积里，因子 2 永远比因子 5 多，所以<strong>尾随零的个数 = 因子 5 的个数</strong>。</p>
+<p class="thinking-step">3. 贡献因子 5 的数：5, 10, 15, … 各至少 1 个 5，共 <code>⌊n/5⌋</code> 个「至少一次」；但 25, 50, … 各多贡献一个 5，要再加 <code>⌊n/25⌋</code>；125 再加 <code>⌊n/125⌋</code> …</p>
+<p class="thinking-step">4. 公式：<code>ans = ⌊n/5⌋ + ⌊n/25⌋ + ⌊n/125⌋ + …</code>，等价于循环 <code>while n: n//=5; ans+=n</code>。</p>
+<p class="thinking-step">5. 验 <code>n=5</code>：<code>⌊5/5⌋=1</code>，其余项为 0 → 1 ✓。<code>n=25</code>：<code>5+1=6</code>（25! 末尾 6 个零）✓。</p>
+                </div>
+            </section>
+
+            <!-- 变量语义 -->
+            <section class="section highlight-box">
+                <h2 class="section-title">
+                    <span class="section-icon">&#x1F9E0;</span>
+                    变量语义（先读这三句再编码）
+                </h2>
+                <div class="var-semantics">
+                    <table class="var-table">
+    <thead><tr><th>变量</th><th>类型</th><th>语义（三句法）</th></tr></thead>
+    <tbody>
+    <tr><td><code>ans</code></td><td>int</td><td><b>定义</b>：<code>n!</code> 末尾 0 的个数，初值 0<br><b>维护</b>：每累加一批「含因子 5 的乘数」贡献，<code>ans</code> 单调不减<br><b>更新</b>：每轮 <code>ans += n // 5</code>（见 <code>n</code> 的更新后含义：当前阶乘段内 5 的幂次计数）</td></tr>
+    <tr><td><code>n</code></td><td>int</td><td><b>定义</b>：循环中每次除以 5 后的商，表示「按 5 的幂次分层统计」时的有效上界<br><b>维护</b>：初值为题目输入；<code>n &gt; 0</code> 时继续统计更高阶的 25、125… 带来的额外因子 5<br><b>更新</b>：<code>n = n // 5</code>；下一轮 <code>n // 5</code> 等价于累加 <code>⌊n/25⌋</code>、<code>⌊n/125⌋</code> …</td></tr>
+    </tbody>
+</table>
+                </div>
+            </section>
+
+            <!-- 落码步骤 -->
+            <section class="section">
+                <h2 class="section-title">
+                    <span class="section-icon">&#x2328;&#xFE0F;</span>
+                    落码步骤
+                </h2>
+                <div class="code-steps">
+                    <p class="code-step">1. <code>ans = 0</code></p>
+<p class="code-step">2. 当 <code>n &gt; 0</code> 时循环：<code>n = n // 5</code>，<code>ans += n</code></p>
+<p class="code-step">3. 返回 <code>ans</code></p>
+                </div>
+            </section>
+
+            <!-- 代码实现 -->
+            <section class="section">
+                <h2 class="section-title">
+                    <span class="section-icon">&#x1F4BB;</span>
+                    代码实现
+                </h2>
+                <div class="code-tabs">
+                    <button class="code-tab active" onclick="switchTab(event, 'python')">Python</button>
+                    <button class="code-tab" onclick="switchTab(event, 'cpp')">C++</button>
+                </div>
+                <div class="code-panel active" id="tab-python">
+                    <pre><code class="language-python">class Solution:
+    def trailingZeroes(self, n: int) -&gt; int:
+        ans = 0
+        while n:
+            n //= 5
+            ans += n
+        return ans</code></pre>
+                </div>
+                <div class="code-panel" id="tab-cpp">
+                    <pre><code class="language-cpp">class Solution {
+public:
+    int trailingZeroes(int n) {
+        int ans = 0;
+        while (n) {
+            n /= 5;
+            ans += n;
+        }
+        return ans;
+    }
+};
+// 时间 O(log₅ n)，空间 O(1)</code></pre>
+                </div>
+            </section>
+
+            <!-- 复杂度分析 -->
+            <section class="section">
+                <h2 class="section-title">
+                    <span class="section-icon">&#x1F4C8;</span>
+                    复杂度分析
+                </h2>
+                <div class="complexity">
+                    <div class="complexity-item">
+                        <span class="complexity-label">时间复杂度</span>
+                        <code class="complexity-value">O(log₅ n)（每次把 n 除以 5，循环次数约为 log₅ n）</code>
+                    </div>
+                    <div class="complexity-item">
+                        <span class="complexity-label">空间复杂度</span>
+                        <code class="complexity-value">O(1)（除输入外只维护累加标量）</code>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 常见坑 -->
+            <section class="section pitfalls-section">
+                <h2 class="section-title">
+                    <span class="section-icon">&#x26A0;&#xFE0F;</span>
+                    常见坑
+                </h2>
+                <div class="pitfalls">
+                    <p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 只算 <code>n / 5</code> 一次就返回：漏掉 <code>25, 50, …</code> 带来的第二个因子 5（应用累加 <code>n/25, n/125…</code> 或 while 写法）。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 去数因子 2 的个数：尾随零由「2 和 5 配对」决定，阶乘里 2 更多，数 2 得不到答案。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 误以为要构造 <code>n!</code> 或字符串反转数末尾零：既慢又溢出，与题意「只问个数」不符。</p>
+                </div>
+            </section>
+
+            <!-- 边界 Case -->
+            <section class="section">
+                <h2 class="section-title">
+                    <span class="section-icon">&#x1F50D;</span>
+                    必测边界 Case
+                </h2>
+                <div class="edge-cases">
+                    <div class="edge-case">
+    <div class="edge-label">Case 1：无尾随零</div>
+    <code>n = 3 → 0</code>（3! = 6）
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 2：首次出现零</div>
+    <code>n = 5 → 1</code>（5! = 120）
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 3：n = 0</div>
+    <code>n = 0 → 0</code>（0! = 1，循环不进入）
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 4：含 25 的额外因子</div>
+    <code>n = 25 → 6</code>（⌊25/5⌋ + ⌊25/25⌋ = 5 + 1）
+</div>
+                </div>
+            </section>
+        </article>
+    </main>
+
+    <footer class="site-footer">
+        <div class="container">
+            <p>每日算法 &mdash; 用变量语义法，把「看懂题」稳定转成「写出代码」</p>
+            <p class="footer-meta">基于 <a href="https://github.com/czh55/daily-algo">daily-algo</a> 项目 · Cursor Automations 自动生成</p>
+        </div>
+    </footer>
+
+    <script>
+    function switchTab(event, lang) {
+        var tabs = document.querySelectorAll('.code-tab');
+        var panels = document.querySelectorAll('.code-panel');
+        tabs.forEach(function(t) { t.classList.remove('active'); });
+        panels.forEach(function(p) { p.classList.remove('active'); });
+        event.target.classList.add('active');
+        document.getElementById('tab-' + lang).classList.add('active');
+    }
+    
+function setSpeed(dateStr, rate) {
+    var audio = document.getElementById('audio-' + dateStr);
+    if (!audio) return;
+    audio.playbackRate = rate;
+    var wrap = audio.closest('.audio-player-wrap');
+    if (!wrap) return;
+    wrap.querySelectorAll('.speed-btn').forEach(function(btn) {
+        btn.classList.remove('active');
+        if (parseFloat(btn.textContent) === rate) btn.classList.add('active');
+    });
+}
+
+    </script>
+</body>
+</html>
