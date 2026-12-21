@@ -1202,5 +1202,12 @@
     "title": "阶乘后的零",
     "type": "数学模拟",
     "difficulty": "中等"
+  },
+  {
+    "date": "2026-12-21",
+    "slug": "binary-search-tree-iterator",
+    "title": "二叉搜索树迭代器",
+    "type": "设计题",
+    "difficulty": "中等"
   }
 ]
