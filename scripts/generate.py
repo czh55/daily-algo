@@ -17563,6 +17563,97 @@ public:
 </div>""",
     },
 
+    "dungeon-game": {
+        "type": "二维DP",
+        "difficulty": "困难",
+        "frontend_id": "174",
+        "title": "地下城游戏",
+        "time_complexity": "O(m × n)（每个格子算一次 <code>dp[i][j]</code>）",
+        "space_complexity": "O(m × n)（完整二维表；可从右下角单行滚动压成 <code>O(n)</code>）",
+        "description": """<p>恶魔抓住了公主并将她关在地下城 <code>dungeon</code> 的 <strong>右下角</strong>。地下城由 <code>m × n</code> 个房间组成的二维网格组成。骑士从 <strong>左上角</strong> 出发，只能每次 <strong>向右</strong> 或 <strong>向下</strong> 移动一步，穿过地下城拯救公主。</p>
+<p>骑士的初始生命值为正整数。若在某一时刻生命值降至 <strong>0 或以下</strong>，他会立即死亡。每个房间中的整数表示进入后生命值的<strong>变化量</strong>（负为受伤，正为回血，0 为空房间）。</p>
+<p>返回确保骑士能拯救公主所需的 <strong>最低初始生命值</strong>。注意：任意房间都可能减血或加血，包括起点与终点。</p>
+<p><code>1 ≤ m, n ≤ 200</code>，<code>-1000 ≤ dungeon[i][j] ≤ 1000</code></p>""",
+        "examples": """<div class="example-block">
+    <h4>示例 1</h4>
+    <div class="example-input">输入：dungeon = [[-2,-3,3],[-5,-10,1],[10,30,-5]]</div>
+    <div class="example-output">输出：7</div>
+    <div class="example-explain">最优路径：右 → 右 → 下 → 下；进入起点前至少需 7 点生命，沿路径始终能存活并到达公主房。</div>
+</div>
+<div class="example-block">
+    <h4>示例 2</h4>
+    <div class="example-input">输入：dungeon = [[0]]</div>
+    <div class="example-output">输出：1</div>
+    <div class="example-explain">单格地下城，进入后生命值不能 ≤ 0，初始至少 1 即可。</div>
+</div>""",
+        "var_semantics": """<table class="var-table">
+    <thead><tr><th>变量</th><th>类型</th><th>语义（三句法）</th></tr></thead>
+    <tbody>
+    <tr><td><code>dp[i][j]</code></td><td>int[][]</td><td><b>定义</b>：站在格子 <code>(i,j)</code> <strong>之前</strong>（尚未吃本格数值）时，骑士所需的最少生命值，使得沿某条只向右/下的路径能活着抵达公主且全程严格存活<br><b>维护</b>：从终点反推，<code>dp[i][j]</code> 只依赖 <code>(i+1,j)</code> 与 <code>(i,j+1)</code> 的更小需求<br><b>更新</b>：<code>dp[i][j] = max(min(dp[i+1][j], dp[i][j+1]) - dungeon[i][j], 1)</code>；边界外格子视为需求 <code>+∞</code>，终点先单独初始化</td></tr>
+    <tr><td><code>m, n</code></td><td>int</td><td><b>定义</b>：行数、列数<br><b>维护</b>：决定 DP 表大小与逆序遍历范围<br><b>更新</b>：<code>i</code> 从 <code>m-1</code> 到 <code>0</code>，<code>j</code> 从 <code>n-1</code> 到 <code>0</code></td></tr>
+    <tr><td><code>need_next</code></td><td>int（逻辑量）</td><td><b>定义</b>：从 <code>(i,j)</code> 迈出一步后，下一格「进门瞬间」所需的最少生命，即 <code>min(dp[i+1][j], dp[i][j+1])</code><br><b>维护</b>：骑士在下一格门口的生命必须 ≥ 该值，故本格吃完数值后也要 ≥ <code>need_next</code><br><b>更新</b>：本格进门前至少 <code>need_next - dungeon[i][j]</code>，并与本格自身「吃完至少还剩 1 血」约束取 max 后写入 <code>dp[i][j]</code></td></tr>
+    </tbody>
+</table>""",
+        "thinking_steps": """<p class="thinking-step">1. 暴力：从左上角 DFS/BFS 枚举所有只向右、向下的路径，对每条路径模拟生命值变化，取能使全程存活的最小初始生命——路径数 <code>C(m+n-2, m-1)</code> 指数级，不可行。</p>
+<p class="thinking-step">2. 若<strong>正推</strong>「到达 <code>(i,j)</code> 时的最大剩余生命」，同一格可能有多条路径带着不同血量抵达，状态既要坐标又要血量范围，维度爆炸。</p>
+<p class="thinking-step">3. 换问法：固定格子 <code>(i,j)</code>，问「从这里出发到公主，<strong>至少</strong>要带多少血进门」——只关心最小可行初始量，满足最优子结构：下一站选需求更小的右/下之一即可。</p>
+<p class="thinking-step">4. 进门前生命 <code>h</code>，吃完 <code>dungeon[i][j]</code> 后变为 <code>h + dungeon[i][j]</code>，须 ≥ 1，且须 ≥ 下一格所需 <code>need_next</code> ⇒ <code>h ≥ max(need_next - dungeon[i][j], 1 - dungeon[i][j])</code>，化简即 <code>max(need_next - dungeon[i][j], 1)</code>。</p>
+<p class="thinking-step">5. 从右下角逆推初始化终点，答案为 <code>dp[0][0]</code>。与 #64 最小路径和同属网格 DP，但本题是<strong>最小初始资源</strong>而非路径和，且转移带 <code>max(..., 1)</code> 的存活约束。手推示例 1 得 7 ✓。</p>""",
+        "code_steps": """<p class="code-step">1. <code>m = len(dungeon)</code>，<code>n = len(dungeon[0])</code>，建 <code>dp[m+1][n+1]</code>，边界行/列填 <code>INF</code></p>
+<p class="code-step">2. 终点：<code>dp[m-1][n-1] = max(1 - dungeon[m-1][n-1], 1)</code>（或并入统一公式前设 <code>dp[m][n]=1</code> 的等价写法）</p>
+<p class="code-step">3. 逆序双重循环 <code>i = m-1..0</code>，<code>j = n-1..0</code>，跳过已设的终点</p>
+<p class="code-step">4. <code>need = min(dp[i+1][j], dp[i][j+1])</code>；<code>dp[i][j] = max(need - dungeon[i][j], 1)</code></p>
+<p class="code-step">5. 返回 <code>dp[0][0]</code></p>""",
+        "code_python": """class Solution:
+    def calculateMinimumHP(self, dungeon: list[list[int]]) -> int:
+        m, n = len(dungeon), len(dungeon[0])
+        INF = 10**9
+        dp = [[INF] * (n + 1) for _ in range(m + 1)]
+        dp[m][n] = 1  # 越过终点后的虚拟格，表示「已到公主身后」至少 1 血
+        for i in range(m - 1, -1, -1):
+            for j in range(n - 1, -1, -1):
+                need = min(dp[i + 1][j], dp[i][j + 1])
+                dp[i][j] = max(need - dungeon[i][j], 1)
+        return dp[0][0]""",
+        "code_cpp": """class Solution {
+public:
+    int calculateMinimumHP(vector<vector<int>>& dungeon) {
+        const int m = dungeon.size();
+        const int n = dungeon[0].size();
+        const int INF = 1e9;
+        vector<vector<int>> dp(m + 1, vector<int>(n + 1, INF));
+        dp[m][n] = 1;
+        for (int i = m - 1; i >= 0; --i) {
+            for (int j = n - 1; j >= 0; --j) {
+                int need = min(dp[i + 1][j], dp[i][j + 1]);
+                dp[i][j] = max(need - dungeon[i][j], 1);
+            }
+        }
+        return dp[0][0];
+    }
+};
+// 时间 O(mn)，空间 O(mn)""",
+        "pitfalls": """<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 用<strong>正推</strong>「到达每格的最大血量」：要保留多种血量状态，无法像最小需求那样合并，易 TLE/MLE 或写错。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 忘记 <code>max(..., 1)</code>：本格吃完 <code>dungeon[i][j]</code> 后生命必须 <strong>严格大于 0</strong>（≥1），只算下一格需求而忽略本格会送命。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> <code>dp[i][j]</code> 语义搞反：表的是<strong>进入本格之前</strong>的最少生命，不是吃完数值之后；转移里是 <code>need - dungeon[i][j]</code>，不是 <code>need + dungeon[i][j]</code>。</p>""",
+        "edge_cases": """<div class="edge-case">
+    <div class="edge-label">Case 1：单格</div>
+    <code>dungeon = [[0]] → 1</code>（官方示例 2）
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 2：终点大扣血</div>
+    <code>dungeon = [[0,0],[0,-5]] → 6</code>（进最后一格前至少 6，吃完剩 1）
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 3：一路正数</div>
+    <code>dungeon = [[1,1],[1,1]] → 1</code>（有回血仍至少 1 进门）
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 4：官方示例 1</div>
+    <code>[[-2,-3,3],[-5,-10,1],[10,30,-5]] → 7</code>
+</div>""",
+    },
+
     "majority-element": {
         "type": "摩尔投票",
         "difficulty": "简单",

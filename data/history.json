@@ -1209,5 +1209,12 @@
     "title": "二叉搜索树迭代器",
     "type": "设计题",
     "difficulty": "中等"
+  },
+  {
+    "date": "2026-12-22",
+    "slug": "dungeon-game",
+    "title": "地下城游戏",
+    "type": "二维DP",
+    "difficulty": "困难"
   }
 ]
