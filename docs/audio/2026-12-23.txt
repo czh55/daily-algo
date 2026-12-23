@@ -1,0 +1,70 @@
+欢迎收听每日算法语音讲解。今天是第 175 题，组合两个表。题型是SQL左连接，难度简单。本次讲解预计时长 约 8 到 9 分钟，共 7 个部分。内容结构如下：第一，题面描述和输入输出示例；第二，思考过程，共 5 步；第三，变量语义，共 3 个核心变量；第四，落码步骤，共 5 步；第五，时间与空间复杂度；第六，常见坑点，共 3 条；第七，边界情况，共 4 条。好，我们开始。
+
+题目描述。表 Person：主键 PersonId，列 FirstName、LastName。
+表 Address：主键 AddressId，列 PersonId、City、State；每人至多一条地址记录（题设示例如此使用）。
+写出查询，返回每一个 Person 行的名、姓、城市、州。若某人在 Address 中无对应 PersonId，则 City、State 为 NULL。结果顺序任意。
+
+示例。示例 1
+
+    Person: (1, Wang, Allen), (2, Alice, Bob)
+Address: (1, 2, New York City, New York), (2, 3, Leetcode, California)
+
+先模拟答题者的思考过程，从暴力解法出发，找到重复劳动，再推导优化方向。
+
+1. 暴力：对 Person 每一行，再扫描整个 Address 找 PersonId 相同的一条——逻辑正确，相当于嵌套循环连接，行数大时慢。
+
+2. 重复劳动：同一张 Address 会被很多人「从头扫」；可先把 Address 按 PersonId 建成哈希表，Person 逐行 O(1) 查表——这就是连接算法里的哈希连接思想。
+
+3. 题面关键是「每个人都要出现」：无地址也要一行，地址列为空——这是左连接语义，不是内连接。内连接会丢掉 PersonId=1 的 Allen。
+
+4. SQL 直接写 SELECT … FROM Person LEFT JOIN Address ON …，引擎负责连接与 NULL 填充；等价 Pandas 用 merge(..., how='left')。
+
+5. 对照示例：Allen 无地址 ，得到 city/state 为 NULL；Bob 有纽约地址 ✓。列顺序按题目要求 firstName、lastName、city、state。
+
+接下来是变量语义，先理解每个变量的定义、维护和更新，再开始编码。
+
+变量 Person（驱动表），类型 表。定义：要完整列出的所有人，每人输出一行，是 LEFT JOIN 的左表
+维护：遍历顺序以 Person 为准，不能因 Address 缺行而丢掉某人
+更新：对 Person 每一行，用 PersonId 去 Address 找匹配行；找不到则地址列填 NULL
+
+变量 Address（查找表），类型 表。定义：按 PersonId 存放城市、州的扩展信息
+维护：只提供匹配用的列，可有 Person 中不存在的 PersonId（如示例中的 3），这些行不会出现在结果里
+更新：连接条件 Person.PersonId = Address.PersonId（注意大小写在不同引擎中可能需与真实列名一致）
+
+变量 ON PersonId，类型 连接键。定义：两表关联的等值键
+维护：用 LEFT JOIN 时，Address 侧无匹配则地址字段自动为 NULL，无需手写 IF
+更新：选 FirstName, LastName, City, State 四列输出；勿用 INNER JOIN，否则会漏掉无地址的人
+
+落码步骤如下。
+
+1. FROM Person 作为左表，保证每人一行
+
+2. LEFT JOIN Address ON Person.PersonId = Address.PersonId（列名与建表语句一致）
+
+3. SELECT Person.FirstName, Person.LastName, Address.City, Address.State
+
+4. 无 WHERE 过滤 Person 行；不要写成 INNER JOIN
+
+5. Pandas 写法：person.merge(address, on='personId', how='left')[['firstName','lastName','city','state']]
+
+复杂度分析。时间复杂度 O(P + A)（典型哈希连接：扫完 Person 与 Address 各一遍；嵌套循环连接为 O(P×A)），空间复杂度 O(A)（哈希连接需把 Address 按 <code>PersonId</code> 建成索引；仅 SQL 引擎内部临时结构）。
+
+常见坑点，请注意。
+
+&#x2757; 用 INNER JOIN：只保留两表都有的 PersonId，无地址的 Allen 会从结果中消失，WA。
+
+&#x2757; 以 Address 为驱动表或只 SELECT * FROM Address：会漏掉 Person 里所有人，或把 Address 中 PersonId=3 的孤立行当成主角。
+
+&#x2757; 连接键写错（如 AddressId 与 PersonId 混用）：导致匹配错乱或全 NULL。
+
+必测的边界情况。
+
+Case 1：官方示例
+
+Case 2：Address 为空表
+
+Case 3：Person 仅一人且有地址
+
+Case 4：Address 含 Person 中不存在的 PersonId
+
+讲解完毕。建议回到网页查看完整代码实现，动手写一遍加深理解。祝学习顺利！

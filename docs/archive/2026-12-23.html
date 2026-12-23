@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>组合两个表 | 每日算法 · 变量语义法</title>
+    <link rel="stylesheet" href="../style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <header class="site-header">
+        <div class="container">
+            <a href="../index.html" class="logo">
+                <span class="logo-icon">&#x25B3;</span>
+            </a>
+            <span class="header-date">2026-12-23</span>
+        </div>
+    </header>
+
+    <main class="container">
+        <article class="problem-card">
+            <!-- 题头 -->
+            <header class="problem-header">
+                <div class="problem-meta">
+                    <span class="problem-id">#175</span>
+                    <span class="problem-type tag-sql">SQL左连接</span>
+                    <span class="problem-difficulty difficulty-easy">简单</span>
+                </div>
+                <h1 class="problem-title">组合两个表</h1>
+                <a href="https://leetcode.cn/problems/combine-two-tables/" class="problem-link" target="_blank" rel="noopener">
+                    在 LeetCode 上查看 &#8599;
+                </a>
+            </header>
+
+            <section class="section audio-section">
+                <h2 class="section-title">
+                    <span class="section-icon">&#x1F3A7;</span>
+                    语音讲解
+                </h2>
+                <p class="audio-hint">开车或通勤时可听，跟着思路走一遍</p>
+                <div class="audio-player-wrap">
+                    <audio controls preload="metadata" class="audio-player" id="audio-2026-12-23">
+                        <source src="../audio/2026-12-23.mp3" type="audio/mpeg">
+                        您的浏览器不支持音频播放
+                    </audio>
+                    <div class="playback-speed" aria-label="播放速度">
+                        <span class="speed-label">速度</span>
+                        <button type="button" class="speed-btn" onclick="setSpeed('2026-12-23', 0.75)">0.75x</button>
+                        <button type="button" class="speed-btn active" onclick="setSpeed('2026-12-23', 1)">1x</button>
+                        <button type="button" class="speed-btn" onclick="setSpeed('2026-12-23', 1.25)">1.25x</button>
+                        <button type="button" class="speed-btn" onclick="setSpeed('2026-12-23', 1.5)">1.5x</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 题目描述 -->
+            <section class="section">
+                <h2 class="section-title">
+                    <span class="section-icon">&#x1F4CB;</span>
+                    题目描述
+                </h2>
+                <div class="problem-description">
+                    <p>表 <code>Person</code>：主键 <code>PersonId</code>，列 <code>FirstName</code>、<code>LastName</code>。</p>
+<p>表 <code>Address</code>：主键 <code>AddressId</code>，列 <code>PersonId</code>、<code>City</code>、<code>State</code>；每人至多一条地址记录（题设示例如此使用）。</p>
+<p>写出查询，返回<strong>每一个</strong> <code>Person</code> 行的名、姓、城市、州。若某人在 <code>Address</code> 中无对应 <code>PersonId</code>，则 <code>City</code>、<code>State</code> 为 <code>NULL</code>。结果顺序任意。</p>
+                </div>
+                <div class="example-block">
+    <h4>示例 1</h4>
+    <div class="example-input">Person: (1, Wang, Allen), (2, Alice, Bob)<br>Address: (1, 2, New York City, New York), (2, 3, Leetcode, California)</div>
+    <div class="example-output">firstName | lastName | city | state<br>Allen | Wang | NULL | NULL<br>Bob | Alice | New York City | New York</div>
+    <div class="example-explain">PersonId=1 在 Address 中无记录，城市与州为 NULL；PersonId=2 匹配 addressId=1 那一行。</div>
+</div>
+            </section>
+
+            <!-- 模拟答题者思考 -->
+            <section class="section">
+                <h2 class="section-title">
+                    <span class="section-icon">&#x1F4AD;</span>
+                    模拟答题者思考
+                </h2>
+                <div class="thinking-steps">
+                    <p class="thinking-step">1. 暴力：对 Person 每一行，再扫描整个 Address 找 <code>PersonId</code> 相同的一条——逻辑正确，相当于嵌套循环连接，行数大时慢。</p>
+<p class="thinking-step">2. 重复劳动：同一张 Address 会被很多人「从头扫」；可先把 Address 按 <code>PersonId</code> 建成哈希表，Person 逐行 O(1) 查表——这就是连接算法里的哈希连接思想。</p>
+<p class="thinking-step">3. 题面关键是「每个人都要出现」：无地址也要一行，地址列为空——这是<strong>左连接</strong>语义，不是内连接。内连接会丢掉 PersonId=1 的 Allen。</p>
+<p class="thinking-step">4. SQL 直接写 <code>SELECT … FROM Person LEFT JOIN Address ON …</code>，引擎负责连接与 NULL 填充；等价 Pandas 用 <code>merge(..., how='left')</code>。</p>
+<p class="thinking-step">5. 对照示例：Allen 无地址 → city/state 为 NULL；Bob 有纽约地址 ✓。列顺序按题目要求 firstName、lastName、city、state。</p>
+                </div>
+            </section>
+
+            <!-- 变量语义 -->
+            <section class="section highlight-box">
+                <h2 class="section-title">
+                    <span class="section-icon">&#x1F9E0;</span>
+                    变量语义（先读这三句再编码）
+                </h2>
+                <div class="var-semantics">
+                    <table class="var-table">
+    <thead><tr><th>变量</th><th>类型</th><th>语义（三句法）</th></tr></thead>
+    <tbody>
+    <tr><td><code>Person</code>（驱动表）</td><td>表</td><td><b>定义</b>：要<strong>完整列出</strong>的所有人，每人输出一行，是 LEFT JOIN 的左表<br><b>维护</b>：遍历顺序以 Person 为准，不能因 Address 缺行而丢掉某人<br><b>更新</b>：对 Person 每一行，用 <code>PersonId</code> 去 Address 找匹配行；找不到则地址列填 NULL</td></tr>
+    <tr><td><code>Address</code>（查找表）</td><td>表</td><td><b>定义</b>：按 <code>PersonId</code> 存放城市、州的扩展信息<br><b>维护</b>：只提供匹配用的列，可有 Person 中不存在的 <code>PersonId</code>（如示例中的 3），这些行不会出现在结果里<br><b>更新</b>：连接条件 <code>Person.PersonId = Address.PersonId</code>（注意大小写在不同引擎中可能需与真实列名一致）</td></tr>
+    <tr><td><code>ON PersonId</code></td><td>连接键</td><td><b>定义</b>：两表关联的等值键<br><b>维护</b>：用 LEFT JOIN 时，Address 侧无匹配则地址字段自动为 NULL，无需手写 IF<br><b>更新</b>：选 <code>FirstName, LastName, City, State</code> 四列输出；勿用 INNER JOIN，否则会漏掉无地址的人</td></tr>
+    </tbody>
+</table>
+                </div>
+            </section>
+
+            <!-- 落码步骤 -->
+            <section class="section">
+                <h2 class="section-title">
+                    <span class="section-icon">&#x2328;&#xFE0F;</span>
+                    落码步骤
+                </h2>
+                <div class="code-steps">
+                    <p class="code-step">1. <code>FROM Person</code> 作为左表，保证每人一行</p>
+<p class="code-step">2. <code>LEFT JOIN Address ON Person.PersonId = Address.PersonId</code>（列名与建表语句一致）</p>
+<p class="code-step">3. <code>SELECT Person.FirstName, Person.LastName, Address.City, Address.State</code></p>
+<p class="code-step">4. 无 <code>WHERE</code> 过滤 Person 行；不要写成 INNER JOIN</p>
+<p class="code-step">5. Pandas 写法：<code>person.merge(address, on='personId', how='left')[['firstName','lastName','city','state']]</code></p>
+                </div>
+            </section>
+
+            <!-- 代码实现 -->
+            <section class="section">
+                <h2 class="section-title">
+                    <span class="section-icon">&#x1F4BB;</span>
+                    代码实现
+                </h2>
+                <div class="code-tabs">
+                    <button class="code-tab active" onclick="switchTab(event, 'python')">Python</button>
+                    <button class="code-tab" onclick="switchTab(event, 'cpp')">C++</button>
+                </div>
+                <div class="code-panel active" id="tab-python">
+                    <pre><code class="language-python"># MySQL / 标准 SQL
+SELECT
+    p.FirstName,
+    p.LastName,
+    a.City,
+    a.State
+FROM Person AS p
+LEFT JOIN Address AS a
+    ON p.PersonId = a.PersonId;</code></pre>
+                </div>
+                <div class="code-panel" id="tab-cpp">
+                    <pre><code class="language-cpp">import pandas as pd
+
+def combine_two_tables(person: pd.DataFrame, address: pd.DataFrame) -&gt; pd.DataFrame:
+    return person.merge(
+        address,
+        on="personId",
+        how="left",
+    )[["firstName", "lastName", "city", "state"]]</code></pre>
+                </div>
+            </section>
+
+            <!-- 复杂度分析 -->
+            <section class="section">
+                <h2 class="section-title">
+                    <span class="section-icon">&#x1F4C8;</span>
+                    复杂度分析
+                </h2>
+                <div class="complexity">
+                    <div class="complexity-item">
+                        <span class="complexity-label">时间复杂度</span>
+                        <code class="complexity-value">O(P + A)（典型哈希连接：扫完 Person 与 Address 各一遍；嵌套循环连接为 O(P×A)）</code>
+                    </div>
+                    <div class="complexity-item">
+                        <span class="complexity-label">空间复杂度</span>
+                        <code class="complexity-value">O(A)（哈希连接需把 Address 按 <code>PersonId</code> 建成索引；仅 SQL 引擎内部临时结构）</code>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 常见坑 -->
+            <section class="section pitfalls-section">
+                <h2 class="section-title">
+                    <span class="section-icon">&#x26A0;&#xFE0F;</span>
+                    常见坑
+                </h2>
+                <div class="pitfalls">
+                    <p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 用 <strong>INNER JOIN</strong>：只保留两表都有的 <code>PersonId</code>，无地址的 Allen 会从结果中消失，WA。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 以 Address 为驱动表或只 <code>SELECT * FROM Address</code>：会漏掉 Person 里所有人，或把 Address 中 PersonId=3 的孤立行当成主角。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 连接键写错（如 <code>AddressId</code> 与 <code>PersonId</code> 混用）：导致匹配错乱或全 NULL。</p>
+                </div>
+            </section>
+
+            <!-- 边界 Case -->
+            <section class="section">
+                <h2 class="section-title">
+                    <span class="section-icon">&#x1F50D;</span>
+                    必测边界 Case
+                </h2>
+                <div class="edge-cases">
+                    <div class="edge-case">
+    <div class="edge-label">Case 1：官方示例</div>
+    PersonId=1 无地址 → city/state 为 NULL；PersonId=2 有纽约
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 2：Address 为空表</div>
+    所有人 city、state 均为 NULL，但 Person 行数不变
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 3：Person 仅一人且有地址</div>
+    一行，四列均有值
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 4：Address 含 Person 中不存在的 PersonId</div>
+    不影响结果行数，这些 Address 行不会被 LEFT JOIN 单独输出
+</div>
+                </div>
+            </section>
+        </article>
+    </main>
+
+    <footer class="site-footer">
+        <div class="container">
+            <p>每日算法 &mdash; 用变量语义法，把「看懂题」稳定转成「写出代码」</p>
+            <p class="footer-meta">基于 <a href="https://github.com/czh55/daily-algo">daily-algo</a> 项目 · Cursor Automations 自动生成</p>
+        </div>
+    </footer>
+
+    <script>
+    function switchTab(event, lang) {
+        var tabs = document.querySelectorAll('.code-tab');
+        var panels = document.querySelectorAll('.code-panel');
+        tabs.forEach(function(t) { t.classList.remove('active'); });
+        panels.forEach(function(p) { p.classList.remove('active'); });
+        event.target.classList.add('active');
+        document.getElementById('tab-' + lang).classList.add('active');
+    }
+    
+function setSpeed(dateStr, rate) {
+    var audio = document.getElementById('audio-' + dateStr);
+    if (!audio) return;
+    audio.playbackRate = rate;
+    var wrap = audio.closest('.audio-player-wrap');
+    if (!wrap) return;
+    wrap.querySelectorAll('.speed-btn').forEach(function(btn) {
+        btn.classList.remove('active');
+        if (parseFloat(btn.textContent) === rate) btn.classList.add('active');
+    });
+}
+
+    </script>
+</body>
+</html>
