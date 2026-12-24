@@ -68,6 +68,7 @@ TYPE_CLASS_MAP = {
     "桶排序": "bucket-sort",
     "摩尔投票": "boyer-moore",
     "SQL左连接": "sql",
+    "SQL子查询": "sql",
 }
 
 # ─── Variable Semantics Data for Core Problem Types ───
@@ -17724,6 +17725,90 @@ def combine_two_tables(person: pd.DataFrame, address: pd.DataFrame) -> pd.DataFr
 <div class="edge-case">
     <div class="edge-label">Case 4：Address 含 Person 中不存在的 PersonId</div>
     不影响结果行数，这些 Address 行不会被 LEFT JOIN 单独输出
+</div>""",
+    },
+
+    "second-highest-salary": {
+        "type": "SQL子查询",
+        "difficulty": "中等",
+        "frontend_id": "176",
+        "title": "第二高的薪水",
+        "time_complexity": "O(n log n)（排序去重取第二）；O(n)（两遍扫表取最大值与次大不同值）",
+        "space_complexity": "O(1)（标量子查询/聚合仅常数额外空间；<code>DISTINCT + ORDER BY</code> 需排序临时空间）",
+        "description": """<p><code>Employee</code> 表：主键 <code>id</code>，列 <code>salary</code>（整数），每行一名员工的薪水。</p>
+<p>查询并返回表中<strong>第二高的不同薪水</strong>。若不存在第二高薪水，结果应为 <code>null</code>（Pandas 返回 <code>None</code>）。输出列名为 <code>SecondHighestSalary</code>。</p>""",
+        "examples": """<div class="example-block">
+    <h4>示例 1</h4>
+    <div class="example-input">Employee:<br>| id | salary |<br>| 1 | 100 |<br>| 2 | 200 |<br>| 3 | 300 |</div>
+    <div class="example-output">SecondHighestSalary<br>200</div>
+    <div class="example-explain">不同薪水降序为 300、200、100，第二高是 200。</div>
+</div>
+<div class="example-block">
+    <h4>示例 2</h4>
+    <div class="example-input">Employee 仅一行 salary=100</div>
+    <div class="example-output">SecondHighestSalary<br>null</div>
+    <div class="example-explain">只有一种薪水，没有「第二高」。</div>
+</div>""",
+        "var_semantics": """<table class="var-table">
+    <thead><tr><th>变量</th><th>类型</th><th>语义（三句法）</th></tr></thead>
+    <tbody>
+    <tr><td><code>distinct_salaries</code></td><td>集合 / 去重列</td><td><b>定义</b>：Employee 中<strong>互不相同</strong>的薪水值（题面要求「不同的」薪水）<br><b>维护</b>：同一薪水多行员工只算一档<br><b>更新</b>：<code>SELECT DISTINCT salary</code> 或 Pandas <code>drop_duplicates()</code></td></tr>
+    <tr><td><code>max_salary</code></td><td>标量</td><td><b>定义</b>：全表（去重后）的最高薪水<br><b>维护</b>：第一轮聚合或子查询锁定「天花板」<br><b>更新</b>：<code>MAX(salary)</code>；用于排除最高档后找次高</td></tr>
+    <tr><td><code>second_highest</code></td><td>标量 / 结果列</td><td><b>定义</b>：去重薪水中严格低于 <code>max_salary</code> 的最大值；等价于降序排名第 2 的不同薪水<br><b>维护</b>：若去重后不足 2 档则为 <code>NULL</code><br><b>更新</b>：<code>MAX(salary) WHERE salary &lt; max</code>，或 <code>ORDER BY salary DESC LIMIT 1 OFFSET 1</code></td></tr>
+    </tbody>
+</table>""",
+        "thinking_steps": """<p class="thinking-step">1. 先澄清题意：要比的是<strong>不同薪水</strong>的第二高，不是「第二行」；两人同薪 500 只占一档。</p>
+<p class="thinking-step">2. 暴力：把所有薪水拉出来去重、排序，取下标 1——思路对，SQL 里就是 <code>DISTINCT + ORDER BY DESC LIMIT 1 OFFSET 1</code>。</p>
+<p class="thinking-step">3. 另一种内心独白：先找最高薪 <code>M</code>，再在「小于 M」的薪水里找最大值——两遍聚合，避免显式排序，常数空间更友好。</p>
+<p class="thinking-step">4. 坑在「没有第二高」：只有一档薪水时子查询空集，标量查询应返回 NULL，不要用 <code>0</code> 或漏写外层 SELECT。</p>
+<p class="thinking-step">5. LeetCode 要求单列别名 <code>SecondHighestSalary</code>；MySQL 子查询外再包一层 SELECT 是常见写法。</p>""",
+        "code_steps": """<p class="code-step">1. 方案 A（排序偏移）：<code>SELECT DISTINCT salary FROM Employee ORDER BY salary DESC LIMIT 1 OFFSET 1</code> 作为标量子查询</p>
+<p class="code-step">2. 外层：<code>SELECT ( … ) AS SecondHighestSalary</code>，无第二高时自动 NULL</p>
+<p class="code-step">3. 方案 B（两遍 MAX）：内层 <code>MAX(salary)</code> 得最高；<code>MAX(salary) WHERE salary &lt; (内层)</code> 得次高</p>
+<p class="code-step">4. 勿对全表 <code>ORDER BY</code> 后取第 2 行而不 <code>DISTINCT</code>——重复薪水会干扰</p>
+<p class="code-step">5. Pandas：<code>drop_duplicates → sort_values(ascending=False)</code>，长度 &lt; 2 则返回 <code>None</code></p>""",
+        "code_python": """# 方案 A：去重排序取第二（LeetCode MySQL）
+SELECT (
+    SELECT DISTINCT salary
+    FROM Employee
+    ORDER BY salary DESC
+    LIMIT 1 OFFSET 1
+) AS SecondHighestSalary;
+
+-- 方案 B：小于全局 MAX 的最大薪水
+SELECT MAX(salary) AS SecondHighestSalary
+FROM Employee
+WHERE salary < (SELECT MAX(salary) FROM Employee);""",
+        "code_cpp": """import pandas as pd
+
+def second_highest_salary(employee: pd.DataFrame) -> pd.DataFrame:
+    salaries = (
+        employee["salary"]
+        .drop_duplicates()
+        .sort_values(ascending=False)
+        .reset_index(drop=True)
+    )
+    if len(salaries) < 2:
+        return pd.DataFrame({"SecondHighestSalary": [None]})
+    return pd.DataFrame({"SecondHighestSalary": [salaries.iloc[1]]})""",
+        "pitfalls": """<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 忘记 <strong>DISTINCT</strong>：两人同为最高薪时，不先去重会误把「第二行记录」当中等薪。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 只有一种薪水时返回 <code>0</code> 或空行：应返回 <code>NULL</code> / <code>None</code>，标量子查询为空正是 NULL。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 输出列名写成 <code>salary</code>：题目要求 <code>SecondHighestSalary</code>，否则判题格式错误。</p>""",
+        "edge_cases": """<div class="edge-case">
+    <div class="edge-label">Case 1：官方示例 1</div>
+    300、200、100 → 第二高 200
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 2：官方示例 2</div>
+    仅一个薪水 → NULL
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 3：两人同薪均为最高</div>
+    salary 均为 300、300、100 → 不同档位仅 300 与 100，第二高 100
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 4：两档薪水各多人</div>
+    200×n 与 100×m → 第二高 100
 </div>""",
     },
 

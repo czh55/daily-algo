@@ -1223,5 +1223,12 @@
     "title": "组合两个表",
     "type": "SQL左连接",
     "difficulty": "简单"
+  },
+  {
+    "date": "2026-12-24",
+    "slug": "second-highest-salary",
+    "title": "第二高的薪水",
+    "type": "SQL子查询",
+    "difficulty": "中等"
   }
 ]
