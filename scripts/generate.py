@@ -17812,6 +17812,97 @@ def second_highest_salary(employee: pd.DataFrame) -> pd.DataFrame:
 </div>""",
     },
 
+    "nth-highest-salary": {
+        "type": "SQL子查询",
+        "difficulty": "中等",
+        "frontend_id": "177",
+        "title": "第N高的薪水",
+        "time_complexity": "O(n log n)（去重后排序再偏移取第 N 档）；窗口函数同阶",
+        "space_complexity": "O(1) 返回值（排序需 O(k log k) 临时空间，k 为不同薪水档位数）",
+        "description": """<p>表 <code>Employee</code>：主键 <code>id</code>，列 <code>salary</code>（整数），每行一名员工的薪水。</p>
+<p>编写函数 <code>getNthHighestSalary(N)</code>，查询表中第 <code>N</code> 高的<strong>不同</strong>薪水（<code>N=1</code> 即最高薪）。若不同薪水档位数少于 <code>N</code>，返回 <code>NULL</code>。</p>
+<p>本题以存储函数形式提交：结果由 <code>RETURN ( SELECT … )</code> 给出，列名在 LeetCode 判题输出中体现为 <code>getNthHighestSalary(N)</code>。</p>""",
+        "examples": """<div class="example-block">
+    <h4>示例 1</h4>
+    <div class="example-input">Employee:<br>| id | salary |<br>| 1 | 100 |<br>| 2 | 200 |<br>| 3 | 300 |<br>N = 2</div>
+    <div class="example-output">getNthHighestSalary(2) → 200</div>
+    <div class="example-explain">不同薪水降序为 300、200、100，第 2 高是 200（与 #176 第二高薪逻辑一致，N 由参数给定）。</div>
+</div>
+<div class="example-block">
+    <h4>示例 2</h4>
+    <div class="example-input">Employee 仅一行 salary=100，N = 2</div>
+    <div class="example-output">getNthHighestSalary(2) → null</div>
+    <div class="example-explain">只有一档薪水，不存在「第 2 高」的不同薪水。</div>
+</div>""",
+        "var_semantics": """<table class="var-table">
+    <thead><tr><th>变量</th><th>类型</th><th>语义（三句法）</th></tr></thead>
+    <tbody>
+    <tr><td><code>N</code></td><td>函数入参 / INT</td><td><b>定义</b>：要取的「第几大」<strong>不同</strong>薪水，从 1 起计（1=最高）<br><b>维护</b>：只读，贯穿函数体<br><b>更新</b>：由 LeetCode 调用传入；实现里常派生 <code>offset = N - 1</code> 供 <code>LIMIT … OFFSET</code></td></tr>
+    <tr><td><code>distinct_ranked</code></td><td>有序去重集合</td><td><b>定义</b>：全体 <code>DISTINCT salary</code> 按降序排列后的序列<br><b>维护</b>：重复薪水多行员工只占一档<br><b>更新</b>：<code>ORDER BY salary DESC</code> 后与 <code>OFFSET (N-1) LIMIT 1</code> 取第 N 个元素</td></tr>
+    <tr><td><code>nth_salary</code></td><td>标量 / INT 或 NULL</td><td><b>定义</b>：<code>distinct_ranked</code> 中下标为 <code>N-1</code> 的薪水；档位不足时为 <code>NULL</code><br><b>维护</b>：标量子查询无行即 NULL，勿返回 0<br><b>更新</b>：<code>RETURN ( SELECT … )</code> 包装子查询结果</td></tr>
+    </tbody>
+</table>""",
+        "thinking_steps": """<p class="thinking-step">1. 题意与 #176 同源：比的是<strong>不同薪水</strong>的排名，不是第 N 行员工记录；先 <code>DISTINCT</code> 再谈「第 N 高」。</p>
+<p class="thinking-step">2. 暴力心智：把所有不同薪水拉出来降序排序，取下标 <code>N-1</code>——SQL 即 <code>SELECT DISTINCT salary … ORDER BY salary DESC LIMIT 1 OFFSET (N-1)</code>。</p>
+<p class="thinking-step">3. #176 是固定 N=2；本题 N 可变，且要写在<strong>函数</strong>里：<code>CREATE FUNCTION … RETURN (子查询)</code>；MySQL 里 OFFSET 参数有时要先 <code>SET M = N - 1</code> 再 <code>OFFSET M</code>。</p>
+<p class="thinking-step">4. 进阶内心独白：MySQL 8+ 可用 <code>DENSE_RANK() OVER (ORDER BY salary DESC)</code> 筛 <code>rn = N</code>，语义更直白；LeetCode 环境通常也接受排序偏移写法。</p>
+<p class="thinking-step">5. 边界：档位 &lt; N 时子查询为空 → 返回 NULL；<code>N≤0</code> 虽非官方数据范围，实现也应得到 NULL 而非报错。</p>""",
+        "code_steps": """<p class="code-step">1. 声明 <code>DECLARE M INT DEFAULT N - 1</code>（或 <code>SET M = N - 1</code>），将「第 N 高」转为偏移量</p>
+<p class="code-step">2. <code>RETURN ( SELECT DISTINCT salary FROM Employee ORDER BY salary DESC LIMIT 1 OFFSET M )</code></p>
+<p class="code-step">3. 档位不足时子查询无结果，函数自然返回 <code>NULL</code></p>
+<p class="code-step">4. 备选（MySQL 8）：子查询内 <code>DENSE_RANK() OVER (ORDER BY salary DESC) AS rn</code>，外层 <code>WHERE rn = N</code> 取 <code>salary</code></p>
+<p class="code-step">5. Pandas：去重降序后若 <code>len &lt; N</code> 返回空/None，否则取第 <code>N-1</code> 个</p>""",
+        "code_python": """CREATE FUNCTION getNthHighestSalary(N INT) RETURNS INT
+BEGIN
+    DECLARE M INT;
+    SET M = N - 1;
+    RETURN (
+        SELECT DISTINCT salary
+        FROM Employee
+        ORDER BY salary DESC
+        LIMIT 1 OFFSET M
+    );
+END;
+
+-- MySQL 8+ 窗口函数写法（示意）
+-- SELECT salary FROM (
+--   SELECT salary, DENSE_RANK() OVER (ORDER BY salary DESC) AS rn
+--   FROM Employee
+-- ) t WHERE rn = N LIMIT 1;""",
+        "code_cpp": """import pandas as pd
+
+def nth_highest_salary(employee: pd.DataFrame, N: int) -> pd.DataFrame:
+    salaries = (
+        employee["salary"]
+        .drop_duplicates()
+        .sort_values(ascending=False)
+        .reset_index(drop=True)
+    )
+    if len(salaries) < N or N < 1:
+        return pd.DataFrame({"getNthHighestSalary": [None]})
+    return pd.DataFrame({"getNthHighestSalary": [int(salaries.iloc[N - 1])]})""",
+        "pitfalls": """<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 忘记 <strong>DISTINCT</strong>：同一薪水多人会污染「第 N 档」含义。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> <code>OFFSET N</code> 与 <code>OFFSET N-1</code> 混用：第 1 高应偏移 0；第 2 高偏移 1。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 在函数里直接写 <code>LIMIT 1 OFFSET N-1</code> 遇 MySQL 解析问题：先用变量 <code>M = N-1</code> 再 OFFSET。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 档位不足时返回 <code>0</code>：应让标量子查询为空从而 <code>NULL</code>。</p>""",
+        "edge_cases": """<div class="edge-case">
+    <div class="edge-label">Case 1：官方示例 1</div>
+    N=2，薪水 300/200/100 → 200
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 2：官方示例 2</div>
+    仅一档薪水，N=2 → NULL
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 3：N=1</div>
+    任意多行 → 返回全局最高不同薪水
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 4：重复最高薪多人</div>
+    300×2、200、100，N=3 → 100（三档不同值）
+</div>""",
+    },
+
     "majority-element": {
         "type": "摩尔投票",
         "difficulty": "简单",

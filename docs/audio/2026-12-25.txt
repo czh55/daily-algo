@@ -1,0 +1,78 @@
+欢迎收听每日算法语音讲解。今天是第 177 题，第N高的薪水。题型是SQL子查询，难度中等。本次讲解预计时长 约 7 到 8 分钟，共 7 个部分。内容结构如下：第一，题面描述和输入输出示例；第二，思考过程，共 5 步；第三，变量语义，共 3 个核心变量；第四，落码步骤，共 5 步；第五，时间与空间复杂度；第六，常见坑点，共 4 条；第七，边界情况，共 4 条。好，我们开始。
+
+题目描述。表 Employee：主键 id，列 salary（整数），每行一名员工的薪水。
+编写函数 getNthHighestSalary(N)，查询表中第 N 高的不同薪水（N=1 即最高薪）。若不同薪水档位数少于 N，返回 NULL。
+本题以存储函数形式提交：结果由 RETURN ( SELECT … ) 给出，列名在 LeetCode 判题输出中体现为 getNthHighestSalary(N)。
+
+示例。示例 1
+
+    Employee:
+| id | salary |
+| 1 | 100 |
+| 2 | 200 |
+| 3 | 300 |
+N = 2。示例 2
+
+    Employee 仅一行 salary=100，N = 2
+
+先模拟答题者的思考过程，从暴力解法出发，找到重复劳动，再推导优化方向。
+
+1. 题意与 #176 同源：比的是不同薪水的排名，不是第 N 行员工记录；先 DISTINCT 再谈「第 N 高」。
+
+2. 暴力心智：把所有不同薪水拉出来降序排序，取下标 N-1——SQL 即 SELECT DISTINCT salary … ORDER BY salary DESC LIMIT 1 OFFSET (N-1)。
+
+3. #176 是固定 N=2；本题 N 可变，且要写在函数里：CREATE FUNCTION … RETURN (子查询)；MySQL 里 OFFSET 参数有时要先 SET M = N - 1 再 OFFSET M。
+
+4. 进阶内心独白：MySQL 8+ 可用 DENSE_RANK() OVER (ORDER BY salary DESC) 筛 rn = N，语义更直白；LeetCode 环境通常也接受排序偏移写法。
+
+5. 边界：档位 < N 时子查询为空 ，得到 返回 NULL；N≤0 虽非官方数据范围，实现也应得到 NULL 而非报错。
+
+接下来是变量语义，先理解每个变量的定义、维护和更新，再开始编码。
+
+变量 N，类型 函数入参 / INT。定义：要取的「第几大」不同薪水，从 1 起计（1=最高）
+维护：只读，贯穿函数体
+更新：由 LeetCode 调用传入；实现里常派生 offset = N - 1 供 LIMIT … OFFSET
+
+变量 distinct_ranked，类型 有序去重集合。定义：全体 DISTINCT salary 按降序排列后的序列
+维护：重复薪水多行员工只占一档
+更新：ORDER BY salary DESC 后与 OFFSET (N-1) LIMIT 1 取第 N 个元素
+
+变量 nth_salary，类型 标量 / INT 或 NULL。定义：distinct_ranked 中下标为 N-1 的薪水；档位不足时为 NULL
+维护：标量子查询无行即 NULL，勿返回 0
+更新：RETURN ( SELECT … ) 包装子查询结果
+
+落码步骤如下。
+
+1. 声明 DECLARE M INT DEFAULT N - 1（或 SET M = N - 1），将「第 N 高」转为偏移量
+
+2. RETURN ( SELECT DISTINCT salary FROM Employee ORDER BY salary DESC LIMIT 1 OFFSET M )
+
+3. 档位不足时子查询无结果，函数自然返回 NULL
+
+4. 备选（MySQL 8）：子查询内 DENSE_RANK() OVER (ORDER BY salary DESC) AS rn，外层 WHERE rn = N 取 salary
+
+5. Pandas：去重降序后若 len < N 返回空/None，否则取第 N-1 个
+
+复杂度分析。时间复杂度 O(n log n)（去重后排序再偏移取第 N 档）；窗口函数同阶，空间复杂度 O(1) 返回值（排序需 O(k log k) 临时空间，k 为不同薪水档位数）。
+
+常见坑点，请注意。
+
+&#x2757; 忘记 DISTINCT：同一薪水多人会污染「第 N 档」含义。
+
+&#x2757; OFFSET N 与 OFFSET N-1 混用：第 1 高应偏移 0；第 2 高偏移 1。
+
+&#x2757; 在函数里直接写 LIMIT 1 OFFSET N-1 遇 MySQL 解析问题：先用变量 M = N-1 再 OFFSET。
+
+&#x2757; 档位不足时返回 0：应让标量子查询为空从而 NULL。
+
+必测的边界情况。
+
+Case 1：官方示例 1
+
+Case 2：官方示例 2
+
+Case 3：N=1
+
+Case 4：重复最高薪多人
+
+讲解完毕。建议回到网页查看完整代码实现，动手写一遍加深理解。祝学习顺利！

@@ -1230,5 +1230,12 @@
     "title": "第二高的薪水",
     "type": "SQL子查询",
     "difficulty": "中等"
+  },
+  {
+    "date": "2026-12-25",
+    "slug": "nth-highest-salary",
+    "title": "第N高的薪水",
+    "type": "SQL子查询",
+    "difficulty": "中等"
   }
 ]
