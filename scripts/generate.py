@@ -69,6 +69,7 @@ TYPE_CLASS_MAP = {
     "摩尔投票": "boyer-moore",
     "SQL左连接": "sql",
     "SQL子查询": "sql",
+    "SQL窗口函数": "sql",
 }
 
 # ─── Variable Semantics Data for Core Problem Types ───
@@ -17900,6 +17901,90 @@ def nth_highest_salary(employee: pd.DataFrame, N: int) -> pd.DataFrame:
 <div class="edge-case">
     <div class="edge-label">Case 4：重复最高薪多人</div>
     300×2、200、100，N=3 → 100（三档不同值）
+</div>""",
+    },
+
+    "rank-scores": {
+        "type": "SQL窗口函数",
+        "difficulty": "中等",
+        "frontend_id": "178",
+        "title": "分数排名",
+        "time_complexity": "O(n log n)（窗口排序）；相关子查询写法约 O(n²)（每行数更高分档位数）",
+        "space_complexity": "O(n)（输出 n 行；排序/窗口常需 O(n) 临时空间）",
+        "description": """<p>表 <code>Scores</code>：主键 <code>id</code>，列 <code>score</code>（两位小数的浮点数），每行一场比赛得分。</p>
+<p>查询每行的 <code>score</code> 及其<strong>排名</strong>，规则：</p>
+<ul>
+<li>按分数从高到低；</li>
+<li>相同分数排名相同；</li>
+<li>并列后不跳号（1,1,2,3…），即<strong>密集排名（dense rank）</strong>。</li>
+</ul>
+<p>结果按 <code>score</code> 降序；输出列 <code>score</code>、<code>rank</code>。</p>""",
+        "examples": """<div class="example-block">
+    <h4>示例 1</h4>
+    <div class="example-input">Scores:<br>| id | score |<br>| 1 | 3.50 |<br>| 2 | 3.65 |<br>| 3 | 4.00 |<br>| 4 | 3.85 |<br>| 5 | 4.00 |<br>| 6 | 3.65 |</div>
+    <div class="example-output">| score | rank |<br>| 4.00 | 1 |<br>| 4.00 | 1 |<br>| 3.85 | 2 |<br>| 3.65 | 3 |<br>| 3.65 | 3 |<br>| 3.50 | 4 |</div>
+    <div class="example-explain">两个 4.00 并列第 1，下一名 3.85 是第 2（不是第 3）；两个 3.65 并列第 3，3.50 为第 4。</div>
+</div>""",
+        "var_semantics": """<table class="var-table">
+    <thead><tr><th>变量</th><th>类型</th><th>语义（三句法）</th></tr></thead>
+    <tbody>
+    <tr><td><code>score</code></td><td>DECIMAL / 结果列</td><td><b>定义</b>：原表每场比赛得分，原样出现在结果中<br><b>维护</b>：一行输入对应一行输出，不因排名逻辑而合并行<br><b>更新</b>：SELECT 列表直接取 <code>Scores.score</code></td></tr>
+    <tr><td><code>rank</code></td><td>INT / 结果列</td><td><b>定义</b>：该 <code>score</code> 在「按分数降序的密集排名」中的名次，从 1 起<br><b>维护</b>：同分同行名次；名次序列无空洞（区别于 <code>RANK()</code> 的 1,1,3）<br><b>更新</b>：<code>DENSE_RANK() OVER (ORDER BY score DESC)</code>，或「严格高于当前分的不同分数个数 + 1」</td></tr>
+    <tr><td><code>partition / window</code></td><td>窗口（整表）</td><td><b>定义</b>：本题无 <code>PARTITION BY</code>，窗口即全表所有行<br><b>维护</b>：<code>ORDER BY score DESC</code> 决定排名先后<br><b>更新</b>：MySQL 8+ / PostgreSQL 等支持窗口函数；无窗口时改用相关子查询数更高分档</td></tr>
+    </tbody>
+</table>""",
+        "thinking_steps": """<p class="thinking-step">1. 题意：每一行都要输出自己的 <code>score</code> 和名次，不是去重后的「档位表」；两个 4.00 各有一行，且 <code>rank</code> 都是 1。</p>
+<p class="thinking-step">2. 暴力内心：先按 score 降序排序，再扫一遍用变量记录「上一分」和「当前名次」——同分则名次不变，分数变化则名次 +1（不是 +跳过的行数）。这就是密集排名。</p>
+<p class="thinking-step">3. 找重复模式：与 #177 的 <code>DENSE_RANK</code> 筛第 N 档是同族函数；本题要对<strong>每一行</strong> 算 rank，自然写成窗口：<code>DENSE_RANK() OVER (ORDER BY score DESC)</code>。</p>
+<p class="thinking-step">4. 不用窗口时：对行 <code>s</code>，排名 = 1 + 「表中严格大于 <code>s.score</code> 的<strong>不同</strong>分数个数」——同分共享同一计数，恰好得到密集排名。</p>
+<p class="thinking-step">5. 勿用 <code>RANK()</code> 或 <code>ROW_NUMBER()</code>：并列后会出现 1,1,3 或 1,2,3,4，与题面「连续整数、无空缺」不符。</p>""",
+        "code_steps": """<p class="code-step">1. 推荐（MySQL 8+）：<code>SELECT score, DENSE_RANK() OVER (ORDER BY score DESC) AS 'rank' FROM Scores ORDER BY score DESC</code></p>
+<p class="code-step">2. 列别名 <code>rank</code> 在 MySQL 中多为保留语境，用引号或反引号：<code>AS 'rank'</code> 或反引号包裹 rank</p>
+<p class="code-step">3. 无窗口函数：<code>SELECT s1.score, (SELECT COUNT(DISTINCT s2.score) FROM Scores s2 WHERE s2.score &gt; s1.score) + 1 AS 'rank' FROM Scores s1 ORDER BY s1.score DESC</code></p>
+<p class="code-step">4. 子查询里必须是 <code>DISTINCT</code> 更高分，才能把同分算进同一档排名</p>
+<p class="code-step">5. Pandas：<code>rank(method='dense', ascending=False)</code> 作用在 <code>score</code> 列，再按分数降序排输出</p>""",
+        "code_python": """-- MySQL 8+：密集排名（推荐）
+SELECT
+    score,
+    DENSE_RANK() OVER (ORDER BY score DESC) AS `rank`
+FROM Scores
+ORDER BY score DESC;
+
+-- 不用窗口：数「严格更高的不同分数」+ 1
+SELECT
+    s1.score,
+    (
+        SELECT COUNT(DISTINCT s2.score)
+        FROM Scores AS s2
+        WHERE s2.score > s1.score
+    ) + 1 AS `rank`
+FROM Scores AS s1
+ORDER BY s1.score DESC;""",
+        "code_cpp": """import pandas as pd
+
+def order_scores(scores: pd.DataFrame) -> pd.DataFrame:
+    out = scores[["score"]].copy()
+    out["rank"] = out["score"].rank(method="dense", ascending=False).astype(int)
+    return out.sort_values("score", ascending=False).reset_index(drop=True)""",
+        "pitfalls": """<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 使用 <code>RANK()</code>：并列后下一名会变成 3（1,1,3），违反「连续整数」要求，必须用 <code>DENSE_RANK()</code> 或等价的 distinct 计数法。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 子查询数更高分忘记 <code>DISTINCT</code>：多个相同高分会被重复计数，并列行的名次会不一致。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 只对 <code>DISTINCT score</code> 出结果：题面要求每一行 id 对应一行输出，同分多行不能合并成一条。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 结果未按 <code>score</code> 降序：判题通常要求与示例一致的排序。</p>""",
+        "edge_cases": """<div class="edge-case">
+    <div class="edge-label">Case 1：官方示例</div>
+    两档 4.00、3.85、两档 3.65、3.50 → 名次 1,1,2,3,3,4
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 2：全员同分</div>
+    n 行 score 均为 5.0 → 每行 rank 均为 1
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 3：互异分数</div>
+    4 行严格递减 → rank 为 1,2,3,4（与 ROW_NUMBER 一致）
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 4：仅两行同分</div>
+    10.0、10.0 → 两行 rank 都是 1，无第二档
 </div>""",
     },
 

@@ -1237,5 +1237,12 @@
     "title": "第N高的薪水",
     "type": "SQL子查询",
     "difficulty": "中等"
+  },
+  {
+    "date": "2026-12-26",
+    "slug": "rank-scores",
+    "title": "分数排名",
+    "type": "SQL窗口函数",
+    "difficulty": "中等"
   }
 ]
