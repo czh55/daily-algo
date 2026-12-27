@@ -17988,6 +17988,102 @@ def order_scores(scores: pd.DataFrame) -> pd.DataFrame:
 </div>""",
     },
 
+    "largest-number": {
+        "type": "贪心",
+        "difficulty": "中等",
+        "frontend_id": "179",
+        "title": "最大数",
+        "time_complexity": "O(n log n · L)（n 个数，L 为数字转成字符串后的平均长度；排序比较一次拼接串）",
+        "space_complexity": "O(n · L)（存 n 个数字字符串；排序附属空间视实现而定）",
+        "description": """<p>给定一组非负整数 <code>nums</code>，重新排列每个数的顺序（每个数不可拆分）使之组成一个最大的整数。</p>
+<p><strong>注意：</strong>输出结果可能非常大，所以你需要返回一个字符串而不是整数。</p>
+<p><code>1 &lt;= nums.length &lt;= 100</code>，<code>0 &lt;= nums[i] &lt;= 10<sup>9</sup></code></p>""",
+        "examples": """<div class="example-block">
+    <h4>示例 1</h4>
+    <div class="example-input">输入：nums = [10,2]</div>
+    <div class="example-output">输出：\"210\"</div>
+    <div class="example-explain">按数位比较会得到 102，但拼接后 \"210\" &gt; \"102\"，正确顺序是先 2 再 10。</div>
+</div>
+<div class="example-block">
+    <h4>示例 2</h4>
+    <div class="example-input">输入：nums = [3,30,34,5,9]</div>
+    <div class="example-output">输出：\"9534330\"</div>
+    <div class="example-explain">贪心按「谁应排在前面」排序后依次拼接即为最大数。</div>
+</div>""",
+        "var_semantics": """<table class="var-table">
+    <thead><tr><th>变量</th><th>类型</th><th>语义（三句法）</th></tr></thead>
+    <tbody>
+    <tr><td><code>strs</code></td><td>string[]</td><td><b>定义</b>：每个 <code>nums[i]</code> 的十进制字符串形式，长度与下标一一对应<br><b>维护</b>：排序前后元素集合不变，只改变排列顺序<br><b>更新</b>：初始化 <code>strs[i] = to_string(nums[i])</code>，排序完成后按序拼接</td></tr>
+    <tr><td><code>cmp(a,b)</code></td><td>比较器</td><td><b>定义</b>：判断 <code>a</code> 是否应排在 <code>b</code> 前面以最大化拼接结果<br><b>维护</b>：若 <code>a+b &gt; b+a</code> 则 <code>a</code> 在前；反之 <code>b</code> 在前；相等则次序无所谓<br><b>更新</b>：排序每一步交换相邻逆序对，直至全序满足该偏序</td></tr>
+    <tr><td><code>res</code></td><td>string</td><td><b>定义</b>：排序后把所有 <code>strs</code> 首尾相连得到的候选答案<br><b>维护</b>：若首位为 <code>'0'</code> 则说明全体为 0，只能输出单个 <code>\"0\"</code><br><b>更新</b>：<code>res = join(strs)</code>；若 <code>res[0]=='0'</code> 则返回 <code>\"0\"</code>，否则返回 <code>res</code></td></tr>
+    </tbody>
+</table>""",
+        "thinking_steps": """<p class="thinking-step">1. 暴力：枚举 <code>nums</code> 的全排列，每种拼成字符串取最大——<code>n!</code> 种，n=100 不可接受。</p>
+<p class="thinking-step">2. 重复在哪里？每一对相邻数字的先后关系决定局部是否「更大」；全局最大排列应由两两之间的最优先后关系递推出来。</p>
+<p class="thinking-step">3. 关键观察：对两个数 <code>a、b</code>，若 <code>str(a)+str(b) &gt; str(b)+str(a)</code>，则任何最大排列里 <code>a</code> 都应排在 <code>b</code> 前面（否则交换二者只会让串变小）。这是贪心排序的依据。</p>
+<p class="thinking-step">4. 不能把数当普通整数比大小：例 <code>[10,2]</code> 若按数值降序得 <code>10,2 → \"102\"</code>，正确答案 <code>\"210\"</code> 要求 <code>2</code> 在前。</p>
+<p class="thinking-step">5. 全为 0 时拼接是 <code>\"000…0\"</code>，题意应返回 <code>\"0\"</code>——看排序后首位字符即可。</p>""",
+        "code_steps": """<p class="code-step">1. 将 <code>nums</code> 转为字符串数组 <code>strs</code></p>
+<p class="code-step">2. 自定义排序：比较器令 <code>a+b</code> 与 <code>b+a</code> 字典序更大者排在前面（C++ 用 <code>return a+b &gt; b+a</code>；Python 3 用 <code>cmp_to_key</code>）</p>
+<p class="code-step">3. <code>res = \"\".join(strs)</code>（或 C++ 循环拼接）</p>
+<p class="code-step">4. 若 <code>res</code> 非空且 <code>res[0]=='0'</code>，返回 <code>\"0\"</code>；否则返回 <code>res</code></p>""",
+        "code_python": """from functools import cmp_to_key
+
+class Solution:
+    def largestNumber(self, nums: list[int]) -> str:
+        strs = [str(x) for x in nums]
+
+        def cmp(a: str, b: str) -> int:
+            if a + b > b + a:
+                return -1
+            if a + b < b + a:
+                return 1
+            return 0
+
+        strs.sort(key=cmp_to_key(cmp))
+        res = \"\".join(strs)
+        return \"0\" if res and res[0] == \"0\" else res""",
+        "code_cpp": """class Solution {
+public:
+    string largestNumber(vector<int>& nums) {
+        vector<string> strs;
+        strs.reserve(nums.size());
+        for (int x : nums) strs.push_back(to_string(x));
+        auto cmp = [](const string& a, const string& b) {
+            return a + b > b + a;
+        };
+        sort(strs.begin(), strs.end(), cmp);
+        string res;
+        for (const string& s : strs) res += s;
+        if (!res.empty() && res[0] == '0') return \"0\";
+        return res;
+    }
+};""",
+        "pitfalls": """<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 按数值大小排序而非拼接比较：<code>10</code> 与 <code>2</code> 会得到错误顺序 <code>\"102\"</code>。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 全零输入忘记归一：应返回 <code>\"0\"</code>，不能返回 <code>\"000\"</code> 等多位前导零字符串。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> Python 3 中对 <code>list.sort</code> 直接传 <code>cmp</code> 会报错，必须用 <code>functools.cmp_to_key</code> 包装比较函数。</p>""",
+        "edge_cases": """<div class="edge-case">
+    <div class="edge-label">Case 1：官方示例 [10,2]</div>
+    输出 \"210\"，验证拼接比较而非数值比较
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 2：全零</div>
+    <code>nums = [0,0,0]</code> → \"0\"
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 3：单元素</div>
+    <code>nums = [0]</code> → \"0\"；<code>nums = [42]</code> → \"42\"
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 4：相同数字</div>
+    <code>nums = [9,9,9]</code> → \"999\"
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 5：不同长度前三位相同</div>
+    <code>nums = [3,30,34]</code> 排序后 34,3,30 → 片段 \"34330\" 符合最大拼接
+</div>""",
+    },
+
     "majority-element": {
         "type": "摩尔投票",
         "difficulty": "简单",

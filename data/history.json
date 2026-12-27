@@ -1244,5 +1244,12 @@
     "title": "分数排名",
     "type": "SQL窗口函数",
     "difficulty": "中等"
+  },
+  {
+    "date": "2026-12-27",
+    "slug": "largest-number",
+    "title": "最大数",
+    "type": "贪心",
+    "difficulty": "中等"
   }
 ]
