@@ -70,6 +70,7 @@ TYPE_CLASS_MAP = {
     "SQL左连接": "sql",
     "SQL子查询": "sql",
     "SQL窗口函数": "sql",
+    "SQL自连接": "sql",
 }
 
 # ─── Variable Semantics Data for Core Problem Types ───
@@ -18637,6 +18638,94 @@ public:
 <div class="edge-case">
     <div class="edge-label">Case 5：中心单点零</div>
     <code>[[1,1,1],[1,0,1],[1,1,1]] → 第 2 行第 2 列全 0</code>（官方示例 1）
+</div>""",
+    },
+
+    "consecutive-numbers": {
+        "type": "SQL自连接",
+        "difficulty": "中等",
+        "frontend_id": "180",
+        "title": "连续出现的数字",
+        "time_complexity": "O(n)～O(n log n)（取决于连接实现；三表按 id±1 等值连接在有序主键上常近线性）",
+        "space_complexity": "O(k)（k 为满足「连续三次」的不同 num 个数；中间连接可能产生 O(n) 临时行）",
+        "description": """<p>表 <code>Logs</code>：主键 <code>id</code>（自增），列 <code>num</code>（varchar）。</p>
+<p>按 <code>id</code> 升序理解「连续出现」：找出在表中<strong>至少连续三行</strong>（相邻 id）取值均为同一 <code>num</code> 的数字。</p>
+<p>结果表列名为 <code>ConsecutiveNums</code>，可任意排序；同一数字只出现一次（<code>DISTINCT</code>）。</p>""",
+        "examples": """<div class="example-block">
+    <h4>示例 1</h4>
+    <div class="example-input">Logs:<br>| id | num |<br>| 1 | 1 |<br>| 2 | 1 |<br>| 3 | 1 |<br>| 4 | 2 |<br>| 5 | 1 |<br>| 6 | 2 |<br>| 7 | 2 |</div>
+    <div class="example-output">| ConsecutiveNums |<br>| 1 |</div>
+    <div class="example-explain">id 1–3 连续三行均为 1；id 6–7 只有两个 2，不满足「至少三次」；输出去重后仅 1。</div>
+</div>""",
+        "var_semantics": """<table class="var-table">
+    <thead><tr><th>变量</th><th>类型</th><th>语义（三句法）</th></tr></thead>
+    <tbody>
+    <tr><td><code>l1, l2, l3</code></td><td>Logs 的三行别名</td><td><b>定义</b>：同一张表三次自连接，分别代表一段「连续三格」窗口中的第 1、2、3 行<br><b>维护</b>：始终满足 <code>l2.id = l1.id + 1</code> 且 <code>l3.id = l2.id + 1</code>（主键自增 ⇒ 物理相邻）<br><b>更新</b>：连接条件固定，由优化器枚举所有合法三元组 (id, id+1, id+2)</td></tr>
+    <tr><td><code>num</code></td><td>varchar / 比较字段</td><td><b>定义</b>：每行记录的数字字符串<br><b>维护</b>：在三元组上要求 <code>l1.num = l2.num = l3.num</code>，即三行同值<br><b>更新</b>：过滤后取 <code>l1.num</code>（或任一别名）作为候选答案</td></tr>
+    <tr><td><code>ConsecutiveNums</code></td><td>结果列</td><td><b>定义</b>：至少出现过一段「连续三行同 num」的所有不同数字<br><b>维护</b>：<code>SELECT DISTINCT</code> 保证每 num 只输出一次<br><b>更新</b>：从满足连接与等值条件的行中投影 <code>num</code> 并去重</td></tr>
+    <tr><td><code>prev1 / prev2</code>（窗口法）</td><td>LAG 列</td><td><b>定义</b>：按 <code>id</code> 排序后，当前行向前第 1、2 行的 <code>num</code><br><b>维护</b>：<code>LAG(num,1/2) OVER (ORDER BY id)</code>；前两行不存在则为 NULL<br><b>更新</b>：若 <code>num = prev1 = prev2</code>，当前 id 是某段三连的「第三行」，该 num 入选</td></tr>
+    </tbody>
+</table>""",
+        "thinking_steps": """<p class="thinking-step">1. 「连续」由谁定义？表没有日期，只有自增 <code>id</code>，因此连续 = <code>id</code> 相差 1 的相邻行，与 <code>num</code> 数值大小无关。</p>
+<p class="thinking-step">2. 暴力内心：对每个起始 id <code>i</code>，看 <code>i,i+1,i+2</code> 三行 <code>num</code> 是否全同——SQL 里就是三份 <code>Logs</code> 别名，用 <code>l2.id=l1.id+1</code>、<code>l3.id=l2.id+1</code> 钉住相邻关系，再 <code>WHERE l1.num=l2.num AND l2.num=l3.num</code>。</p>
+<p class="thinking-step">3. 找重复模式：长度为 3 的固定滑窗；同一数字若有两段不重叠的三连（如 id 1–3 与 2–4 都是 1），结果仍只输出一个 1，故最外层要 <code>DISTINCT</code>。</p>
+<p class="thinking-step">4. 进阶：MySQL 8+ 用 <code>LAG(num,1)</code>、<code>LAG(num,2)</code> 按 <code>id</code> 排序，当前行满足 <code>num = prev1 = prev2</code> 等价于「我是某三连的末尾行」；再 <code>DISTINCT num</code> 出结果。</p>
+<p class="thinking-step">5. Pandas：按 <code>id</code> 排序后 <code>shift(1)</code>、<code>shift(2)</code> 与当前列同行比较，过滤后取 <code>num</code> 去重。</p>""",
+        "code_steps": """<p class="code-step">1. 经典自连接：<code>FROM Logs l1 JOIN Logs l2 ON l2.id = l1.id + 1 JOIN Logs l3 ON l3.id = l2.id + 1</code></p>
+<p class="code-step">2. 值相等：<code>WHERE l1.num = l2.num AND l2.num = l3.num</code></p>
+<p class="code-step">3. 输出：<code>SELECT DISTINCT l1.num AS ConsecutiveNums</code>（列名大小写按平台要求，LeetCode 为 <code>ConsecutiveNums</code>）</p>
+<p class="code-step">4. 窗口替代：<code>LAG(num,1) OVER (ORDER BY id)</code> 与 <code>LAG(num,2) OVER (ORDER BY id)</code>，外层 <code>WHERE num = prev1 AND num = prev2</code> 后 <code>SELECT DISTINCT num</code></p>
+<p class="code-step">5. 勿按 <code>num</code> 排序理解连续：连续只看 <code>id</code> 顺序；<code>num</code> 是字符串比较（本题示例为数字字符）</p>""",
+        "code_python": """-- 自连接（各数据库通用思路）
+SELECT DISTINCT l1.num AS ConsecutiveNums
+FROM Logs AS l1
+JOIN Logs AS l2 ON l2.id = l1.id + 1
+JOIN Logs AS l3 ON l3.id = l2.id + 1
+WHERE l1.num = l2.num AND l2.num = l3.num;
+
+-- MySQL 8+：窗口函数
+SELECT DISTINCT num AS ConsecutiveNums
+FROM (
+    SELECT
+        num,
+        LAG(num, 1) OVER (ORDER BY id) AS prev1,
+        LAG(num, 2) OVER (ORDER BY id) AS prev2
+    FROM Logs
+) AS t
+WHERE num = prev1 AND num = prev2;""",
+        "code_cpp": """import pandas as pd
+
+def consecutive_numbers(logs: pd.DataFrame) -> pd.DataFrame:
+    df = logs.sort_values("id").reset_index(drop=True)
+    p1 = df["num"].shift(1)
+    p2 = df["num"].shift(2)
+    mask = (df["num"] == p1) & (df["num"] == p2)
+    out = df.loc[mask, ["num"]].drop_duplicates()
+    out.columns = ["ConsecutiveNums"]
+    return out.reset_index(drop=True)""",
+        "pitfalls": """<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 用 <code>GROUP BY num HAVING COUNT(*) &gt;= 3</code>：只数出现次数，不管是否<strong>相邻 id</strong>；示例中 1 出现 4 次但 id 4–5 会打断，必须看位置。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 连接写 <code>l1.id + 1 = l2.id</code> 与 <code>l2.id + 1 = l3.id</code> 方向搞反：应保证中间行 id 严格介于两侧。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 忘记 <code>DISTINCT</code>：同一 num 多段三连会重复出现在结果表。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 窗口函数未按 <code>ORDER BY id</code>：<code>LAG</code> 的「前一行」错乱，连续语义失效。</p>""",
+        "edge_cases": """<div class="edge-case">
+    <div class="edge-label">Case 1：官方示例</div>
+    id 1–3 为三连 1 → 输出 1；6–7 仅两个 2 → 不输出 2
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 2：恰三行同值</div>
+    全表仅 id 1,2,3 且 num 均为 '5' → 输出 5
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 3：超过三连</div>
+    id 1–4 均为同一 num → 仍只输出该 num 一次（DISTINCT）
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 4：无满足条件</div>
+    任意长度、无相邻三连同值 → 空结果集
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 5：两段重叠三连</div>
+    …1,1,1,1… 同时存在 (1,2,3) 与 (2,3,4) → DISTINCT 后一个 1
 </div>""",
     },
 }

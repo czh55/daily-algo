@@ -1,0 +1,85 @@
+欢迎收听每日算法语音讲解。今天是第 180 题，连续出现的数字。题型是SQL自连接，难度中等。本次讲解预计时长 约 8 到 9 分钟，共 7 个部分。内容结构如下：第一，题面描述和输入输出示例；第二，思考过程，共 5 步；第三，变量语义，共 4 个核心变量；第四，落码步骤，共 5 步；第五，时间与空间复杂度；第六，常见坑点，共 4 条；第七，边界情况，共 5 条。好，我们开始。
+
+题目描述。表 Logs：主键 id（自增），列 num（varchar）。
+按 id 升序理解「连续出现」：找出在表中至少连续三行（相邻 id）取值均为同一 num 的数字。
+结果表列名为 ConsecutiveNums，可任意排序；同一数字只出现一次（DISTINCT）。
+
+示例。示例 1
+
+    Logs:
+| id | num |
+| 1 | 1 |
+| 2 | 1 |
+| 3 | 1 |
+| 4 | 2 |
+| 5 | 1 |
+| 6 | 2 |
+| 7 | 2 |
+
+先模拟答题者的思考过程，从暴力解法出发，找到重复劳动，再推导优化方向。
+
+1. 「连续」由谁定义？表没有日期，只有自增 id，因此连续 = id 相差 1 的相邻行，与 num 数值大小无关。
+
+2. 暴力内心：对每个起始 id i，看 i,i+1,i+2 三行 num 是否全同——SQL 里就是三份 Logs 别名，用 l2.id=l1.id+1、l3.id=l2.id+1 钉住相邻关系，再 WHERE l1.num=l2.num AND l2.num=l3.num。
+
+3. 找重复模式：长度为 3 的固定滑窗；同一数字若有两段不重叠的三连（如 id 1–3 与 2–4 都是 1），结果仍只输出一个 1，故最外层要 DISTINCT。
+
+4. 进阶：MySQL 8+ 用 LAG(num,1)、LAG(num,2) 按 id 排序，当前行满足 num = prev1 = prev2 等价于「我是某三连的末尾行」；再 DISTINCT num 出结果。
+
+5. Pandas：按 id 排序后 shift(1)、shift(2) 与当前列同行比较，过滤后取 num 去重。
+
+接下来是变量语义，先理解每个变量的定义、维护和更新，再开始编码。
+
+变量 l1, l2, l3，类型 Logs 的三行别名。定义：同一张表三次自连接，分别代表一段「连续三格」窗口中的第 1、2、3 行
+维护：始终满足 l2.id = l1.id + 1 且 l3.id = l2.id + 1（主键自增 ⇒ 物理相邻）
+更新：连接条件固定，由优化器枚举所有合法三元组 (id, id+1, id+2)
+
+变量 num，类型 varchar / 比较字段。定义：每行记录的数字字符串
+维护：在三元组上要求 l1.num = l2.num = l3.num，即三行同值
+更新：过滤后取 l1.num（或任一别名）作为候选答案
+
+变量 ConsecutiveNums，类型 结果列。定义：至少出现过一段「连续三行同 num」的所有不同数字
+维护：SELECT DISTINCT 保证每 num 只输出一次
+更新：从满足连接与等值条件的行中投影 num 并去重
+
+变量 prev1 / prev2（窗口法），类型 LAG 列。定义：按 id 排序后，当前行向前第 1、2 行的 num
+维护：LAG(num,1/2) OVER (ORDER BY id)；前两行不存在则为 NULL
+更新：若 num = prev1 = prev2，当前 id 是某段三连的「第三行」，该 num 入选
+
+落码步骤如下。
+
+1. 经典自连接：FROM Logs l1 JOIN Logs l2 ON l2.id = l1.id + 1 JOIN Logs l3 ON l3.id = l2.id + 1
+
+2. 值相等：WHERE l1.num = l2.num AND l2.num = l3.num
+
+3. 输出：SELECT DISTINCT l1.num AS ConsecutiveNums（列名大小写按平台要求，LeetCode 为 ConsecutiveNums）
+
+4. 窗口替代：LAG(num,1) OVER (ORDER BY id) 与 LAG(num,2) OVER (ORDER BY id)，外层 WHERE num = prev1 AND num = prev2 后 SELECT DISTINCT num
+
+5. 勿按 num 排序理解连续：连续只看 id 顺序；num 是字符串比较（本题示例为数字字符）
+
+复杂度分析。时间复杂度 O(n)～O(n log n)（取决于连接实现；三表按 id±1 等值连接在有序主键上常近线性），空间复杂度 O(k)（k 为满足「连续三次」的不同 num 个数；中间连接可能产生 O(n) 临时行）。
+
+常见坑点，请注意。
+
+&#x2757; 用 GROUP BY num HAVING COUNT(*) >= 3：只数出现次数，不管是否相邻 id；示例中 1 出现 4 次但 id 4–5 会打断，必须看位置。
+
+&#x2757; 连接写 l1.id + 1 = l2.id 与 l2.id + 1 = l3.id 方向搞反：应保证中间行 id 严格介于两侧。
+
+&#x2757; 忘记 DISTINCT：同一 num 多段三连会重复出现在结果表。
+
+&#x2757; 窗口函数未按 ORDER BY id：LAG 的「前一行」错乱，连续语义失效。
+
+必测的边界情况。
+
+Case 1：官方示例
+
+Case 2：恰三行同值
+
+Case 3：超过三连
+
+Case 4：无满足条件
+
+Case 5：两段重叠三连
+
+讲解完毕。建议回到网页查看完整代码实现，动手写一遍加深理解。祝学习顺利！

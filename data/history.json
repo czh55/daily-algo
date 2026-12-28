@@ -1251,5 +1251,12 @@
     "title": "最大数",
     "type": "贪心",
     "difficulty": "中等"
+  },
+  {
+    "date": "2026-12-28",
+    "slug": "consecutive-numbers",
+    "title": "连续出现的数字",
+    "type": "SQL自连接",
+    "difficulty": "中等"
   }
 ]
