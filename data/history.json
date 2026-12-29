@@ -1258,5 +1258,12 @@
     "title": "连续出现的数字",
     "type": "SQL自连接",
     "difficulty": "中等"
+  },
+  {
+    "date": "2026-12-29",
+    "slug": "employees-earning-more-than-their-managers",
+    "title": "超过经理收入的员工",
+    "type": "SQL自连接",
+    "difficulty": "简单"
   }
 ]

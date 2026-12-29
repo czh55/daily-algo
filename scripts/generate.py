@@ -18728,6 +18728,91 @@ def consecutive_numbers(logs: pd.DataFrame) -> pd.DataFrame:
     …1,1,1,1… 同时存在 (1,2,3) 与 (2,3,4) → DISTINCT 后一个 1
 </div>""",
     },
+
+    "employees-earning-more-than-their-managers": {
+        "type": "SQL自连接",
+        "difficulty": "简单",
+        "frontend_id": "181",
+        "title": "超过经理收入的员工",
+        "time_complexity": "O(n)～O(n²)（哈希连接在 managerId 上建索引约线性；朴素嵌套连接为 O(n²)）",
+        "space_complexity": "O(n)（连接阶段引擎可能保留 Employee 两副本的匹配结果）",
+        "description": """<p>表 <code>Employee</code>：主键 <code>id</code>，列 <code>name</code>、<code>salary</code>、<code>managerId</code>（指向上级经理的 <code>id</code>，顶层经理为 <code>NULL</code>）。</p>
+<p>找出<strong>薪水严格高于其直属经理</strong>的雇员姓名，结果列名为 <code>Employee</code>，顺序任意。</p>""",
+        "examples": """<div class="example-block">
+    <h4>示例 1</h4>
+    <div class="example-input">Employee:<br>| id | name | salary | managerId |<br>| 1 | Joe | 70000 | 3 |<br>| 2 | Henry | 80000 | 4 |<br>| 3 | Sam | 60000 | Null |<br>| 4 | Max | 90000 | Null |</div>
+    <div class="example-output">| Employee |<br>| Joe |</div>
+    <div class="example-explain">Joe(70000) 的经理是 Sam(60000)，Joe 更高故入选；Henry(80000) 的经理 Max(90000)，Henry 不高于经理。</div>
+</div>""",
+        "var_semantics": """<table class="var-table">
+    <thead><tr><th>变量</th><th>类型</th><th>语义（三句法）</th></tr></thead>
+    <tbody>
+    <tr><td><code>e</code>（雇员别名）</td><td>Employee 行</td><td><b>定义</b>：待考察的每一名下属，携带其 <code>name</code>、<code>salary</code>、<code>managerId</code><br><b>维护</b>：只关心 <code>managerId IS NOT NULL</code> 的行（有经理才可比较）<br><b>更新</b>：与经理行配对后，若 <code>e.salary &gt; m.salary</code> 则输出 <code>e.name</code></td></tr>
+    <tr><td><code>m</code>（经理别名）</td><td>Employee 行</td><td><b>定义</b>：同一张表第二次出现，代表「e 的直属上级」那一行<br><b>维护</b>：连接键 <code>e.managerId = m.id</code>，保证 m 就是 e 的经理而非其他人<br><b>更新</b>：提供经理侧 <code>salary</code> 供比较；顶层经理（<code>managerId</code> 为 NULL）不会作为 e 出现</td></tr>
+    <tr><td><code>managerId / id</code></td><td>外键 ↔ 主键</td><td><b>定义</b>：下属行的 <code>managerId</code> 必须等于经理行的 <code>id</code><br><b>维护</b>：<code>JOIN Employee m ON e.managerId = m.id</code> 钉死上下级关系<br><b>更新</b>：勿把 <code>e.id = m.managerId</code> 写反，否则逻辑变成「比下属高的经理」</td></tr>
+    <tr><td><code>Employee</code></td><td>结果列</td><td><b>定义</b>：满足「薪水严格大于经理」的雇员 <code>name</code><br><b>维护</b>：<code>WHERE e.salary &gt; m.salary</code>（相等不算超过）<br><b>更新</b>：<code>SELECT e.name AS Employee</code></td></tr>
+    </tbody>
+</table>""",
+        "thinking_steps": """<p class="thinking-step">1. 题意是「每个人对比自己的经理」：经理信息也在同一张 <code>Employee</code> 表里，靠 <code>managerId → id</code> 指向。</p>
+<p class="thinking-step">2. 暴力内心：对每一行雇员 e，再扫整张表找 <code>id = e.managerId</code> 的那一行当经理，比工资——正确，就是嵌套循环；SQL 里写成自连接一次完成。</p>
+<p class="thinking-step">3. 找重复模式：一张表扮演两种角色（下属 / 经理），经典做法是 <code>FROM Employee e JOIN Employee m ON e.managerId = m.id</code>，别用内连接以外的方式漏掉「无经理」的人——他们本就不该出现在结果里。</p>
+<p class="thinking-step">4. 过滤只剩一条：<code>e.salary &gt; m.salary</code>；Henry 对 Max 是 80000 vs 90000，不输出；Joe 对 Sam 是 70000 vs 60000，输出 Joe。</p>
+<p class="thinking-step">5. Pandas：把表与自身按 <code>left_on='managerId', right_on='id'</code> 合并，再 <code>salary_x &gt; salary_y</code> 取名字列。</p>""",
+        "code_steps": """<p class="code-step">1. 双别名：<code>FROM Employee AS e JOIN Employee AS m ON e.managerId = m.id</code></p>
+<p class="code-step">2. 薪水比较：<code>WHERE e.salary &gt; m.salary</code>（严格大于）</p>
+<p class="code-step">3. 输出：<code>SELECT e.name AS Employee</code>（LeetCode 要求列别名 <code>Employee</code>）</p>
+<p class="code-step">4. 子查询写法亦可：<code>WHERE salary &gt; (SELECT salary FROM Employee WHERE id = e.managerId)</code>，语义相同但可能重复子查询扫描</p>
+<p class="code-step">5. Pandas：<code>employee.merge(employee, left_on='managerId', right_on='id', suffixes=('_e','_m'))</code> 后按两列 salary 过滤</p>""",
+        "code_python": """-- 自连接（推荐）
+SELECT e.name AS Employee
+FROM Employee AS e
+JOIN Employee AS m
+    ON e.managerId = m.id
+WHERE e.salary > m.salary;
+
+-- 相关子查询（等价）
+SELECT e.name AS Employee
+FROM Employee AS e
+WHERE e.salary > (
+    SELECT m.salary
+    FROM Employee AS m
+    WHERE m.id = e.managerId
+);""",
+        "code_cpp": """import pandas as pd
+
+def find_employees(employee: pd.DataFrame) -> pd.DataFrame:
+    mgr = employee.rename(
+        columns={"id": "mid", "salary": "mgr_salary", "name": "mgr_name"}
+    )
+    merged = employee.merge(mgr, left_on="managerId", right_on="mid", how="inner")
+    out = merged.loc[merged["salary"] > merged["mgr_salary"], ["name"]]
+    out.columns = ["Employee"]
+    return out.reset_index(drop=True)""",
+        "pitfalls": """<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 连接条件写反 <code>e.id = m.managerId</code>：变成拿经理去匹配其上级，逻辑与题意相反。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 用 <code>&gt;=</code> 或忘了比较：薪水与经理相等时不应出现在结果中。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 选成经理的名字 <code>m.name</code>：题目要的是<strong>挣得更多的雇员</strong>姓名。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 子查询忘记关联 <code>WHERE m.id = e.managerId</code>，会把雇员与任意经理薪水比较，结果错乱。</p>""",
+        "edge_cases": """<div class="edge-case">
+    <div class="edge-label">Case 1：官方示例</div>
+    仅 Joe 薪水高于其经理 Sam
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 2：无人超过经理</div>
+    所有下属 salary ≤ 经理 salary → 空结果集
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 3：多人超过各自经理</div>
+    多行雇员各自满足条件 → 多行 <code>Employee</code> 输出
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 4：薪水相等</div>
+    雇员与经理同薪 → 不输出（严格大于）
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 5：仅顶层经理</div>
+    全表 <code>managerId</code> 均为 NULL → 无连接行，结果为空
+</div>""",
+    },
 }
 
 
