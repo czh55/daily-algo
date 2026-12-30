@@ -1,0 +1,80 @@
+欢迎收听每日算法语音讲解。今天是第 182 题，查找重复的电子邮箱。题型是SQL分组聚合，难度简单。本次讲解预计时长 约 7 到 8 分钟，共 7 个部分。内容结构如下：第一，题面描述和输入输出示例；第二，思考过程，共 5 步；第三，变量语义，共 4 个核心变量；第四，落码步骤，共 5 步；第五，时间与空间复杂度；第六，常见坑点，共 4 条；第七，边界情况，共 5 条。好，我们开始。
+
+题目描述。表 Person：主键 id，列 email（varchar）。每行一封电子邮件，且保证 email 不为 NULL、不含大写字母。
+返回所有出现至少两次的电子邮箱，结果列名为 Email，顺序任意。
+
+示例。示例 1
+
+    Person:
+| id | email |
+| 1 | a@b.com |
+| 2 | c@d.com |
+| 3 | a@b.com |
+
+先模拟答题者的思考过程，从暴力解法出发，找到重复劳动，再推导优化方向。
+
+1. 题意是找「同一个 email 对应多行」——id 是主键，重复只能发生在 email 列上。
+
+2. 暴力内心：双层循环，对每个邮箱再扫全表计数，大于 1 就记下——O(n²)；SQL 用一次扫描 + 分组统计更自然。
+
+3. 经典模式：GROUP BY email 把相同邮箱挤成一组，COUNT(*) 看组大小，HAVING COUNT(*) > 1 筛出重复组——每组输出一行 email 即可。
+
+4. 等价思路是自连接 p1.email = p2.email AND p1.id < p2.id：任意一对不同行同邮箱即证明重复，再 DISTINCT p1.email——适合不想写 HAVING 时记忆。
+
+5. Pandas：groupby('email').size() 或 value_counts()，保留次数 ≥ 2 的索引作为 Email 列。
+
+接下来是变量语义，先理解每个变量的定义、维护和更新，再开始编码。
+
+变量 email，类型 分组键。定义：要把多行 Person 按「同一邮箱」归为一组的那列
+维护：题设下 email 非 NULL，可直接 GROUP BY
+更新：SELECT email … GROUP BY email
+
+变量 cnt，类型 聚合标量。定义：每个 email 分组内的行数（同一邮箱登记了几次）
+维护：COUNT(*) 计主键 id 行数与计 * 等价
+更新：分组完成后在 HAVING 里与阈值比较
+
+变量 重复阈值，类型 常量谓词。定义：「至少两次」即计数严格大于 1
+维护：必须用 HAVING 写在聚合之后，不能写 WHERE COUNT(*)>1（除非子查询包一层）
+更新：HAVING COUNT(*) > 1
+
+变量 Email，类型 结果列。定义：满足重复条件的邮箱字符串
+维护：SELECT 列表只能是分组键或聚合；此处直接选 email
+更新：AS Email 匹配 LeetCode 列名
+
+落码步骤如下。
+
+1. 分组：FROM Person GROUP BY email
+
+2. 聚合过滤：HAVING COUNT(*) > 1（「至少两次」用 >1，不是 ≥2 写错成 >2）
+
+3. 输出：SELECT email AS Email
+
+4. 自连接备选：SELECT DISTINCT p1.email AS Email FROM Person p1 JOIN Person p2 ON p1.email = p2.email AND p1.id < p2.id
+
+5. Pandas：vc = person['email'].value_counts(); vc[vc >= 2].index.to_frame(name='Email')
+
+复杂度分析。时间复杂度 O(n log n)（GROUP BY 需排序或哈希聚合；自连接写法最坏 O(n²)），空间复杂度 O(n)（分组中间状态或连接结果）。
+
+常见坑点，请注意。
+
+&#x2757; 在 WHERE 里写 COUNT(*) > 1：聚合条件应放在 HAVING，否则语法错误或语义不对。
+
+&#x2757; 用 COUNT(DISTINCT id) 误判：本题 id 本就唯一，与 COUNT(*) 相同；别误以为要「不同 id 才算重复」而把两次同邮箱漏掉。
+
+&#x2757; 自连接忘了 p1.id < p2.id：同邮箱会配对两次且可能输出重复行；应用 DISTINCT 或 id 不等约束。
+
+&#x2757; 结果列名写成 email 小写：判题要求 Email 首字母大写。
+
+必测的边界情况。
+
+Case 1：官方示例
+
+Case 2：无重复
+
+Case 3：同一邮箱出现三次及以上
+
+Case 4：多个不同邮箱各自重复
+
+Case 5：仅一行
+
+讲解完毕。建议回到网页查看完整代码实现，动手写一遍加深理解。祝学习顺利！

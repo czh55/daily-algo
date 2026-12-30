@@ -71,6 +71,7 @@ TYPE_CLASS_MAP = {
     "SQL子查询": "sql",
     "SQL窗口函数": "sql",
     "SQL自连接": "sql",
+    "SQL分组聚合": "sql",
 }
 
 # ─── Variable Semantics Data for Core Problem Types ───
@@ -18811,6 +18812,83 @@ def find_employees(employee: pd.DataFrame) -> pd.DataFrame:
 <div class="edge-case">
     <div class="edge-label">Case 5：仅顶层经理</div>
     全表 <code>managerId</code> 均为 NULL → 无连接行，结果为空
+</div>""",
+    },
+
+    "duplicate-emails": {
+        "type": "SQL分组聚合",
+        "difficulty": "简单",
+        "frontend_id": "182",
+        "title": "查找重复的电子邮箱",
+        "time_complexity": "O(n log n)（GROUP BY 需排序或哈希聚合；自连接写法最坏 O(n²)）",
+        "space_complexity": "O(n)（分组中间状态或连接结果）",
+        "description": """<p>表 <code>Person</code>：主键 <code>id</code>，列 <code>email</code>（varchar）。每行一封电子邮件，且保证 <code>email</code> 不为 NULL、不含大写字母。</p>
+<p>返回所有<strong>出现至少两次</strong>的电子邮箱，结果列名为 <code>Email</code>，顺序任意。</p>""",
+        "examples": """<div class="example-block">
+    <h4>示例 1</h4>
+    <div class="example-input">Person:<br>| id | email |<br>| 1 | a@b.com |<br>| 2 | c@d.com |<br>| 3 | a@b.com |</div>
+    <div class="example-output">| Email |<br>| a@b.com |</div>
+    <div class="example-explain">a@b.com 在 id 1 与 3 各出现一次，共两次，是重复邮箱；c@d.com 仅一行，不输出。</div>
+</div>""",
+        "var_semantics": """<table class="var-table">
+    <thead><tr><th>变量</th><th>类型</th><th>语义（三句法）</th></tr></thead>
+    <tbody>
+    <tr><td><code>email</code></td><td>分组键</td><td><b>定义</b>：要把多行 Person 按「同一邮箱」归为一组的那列<br><b>维护</b>：题设下 email 非 NULL，可直接 GROUP BY<br><b>更新</b>：<code>SELECT email … GROUP BY email</code></td></tr>
+    <tr><td><code>cnt</code></td><td>聚合标量</td><td><b>定义</b>：每个 email 分组内的行数（同一邮箱登记了几次）<br><b>维护</b>：<code>COUNT(*)</code> 计主键 id 行数与计 * 等价<br><b>更新</b>：分组完成后在 HAVING 里与阈值比较</td></tr>
+    <tr><td><code>重复阈值</code></td><td>常量谓词</td><td><b>定义</b>：「至少两次」即计数严格大于 1<br><b>维护</b>：必须用 HAVING 写在聚合之后，不能写 WHERE COUNT(*)&gt;1（除非子查询包一层）<br><b>更新</b>：<code>HAVING COUNT(*) &gt; 1</code></td></tr>
+    <tr><td><code>Email</code></td><td>结果列</td><td><b>定义</b>：满足重复条件的邮箱字符串<br><b>维护</b>：SELECT 列表只能是分组键或聚合；此处直接选 email<br><b>更新</b>：<code>AS Email</code> 匹配 LeetCode 列名</td></tr>
+    </tbody>
+</table>""",
+        "thinking_steps": """<p class="thinking-step">1. 题意是找「同一个 email 对应多行」——id 是主键，重复只能发生在 email 列上。</p>
+<p class="thinking-step">2. 暴力内心：双层循环，对每个邮箱再扫全表计数，大于 1 就记下——O(n²)；SQL 用一次扫描 + 分组统计更自然。</p>
+<p class="thinking-step">3. 经典模式：<code>GROUP BY email</code> 把相同邮箱挤成一组，<code>COUNT(*)</code> 看组大小，<code>HAVING COUNT(*) &gt; 1</code> 筛出重复组——每组输出一行 email 即可。</p>
+<p class="thinking-step">4. 等价思路是自连接 <code>p1.email = p2.email AND p1.id &lt; p2.id</code>：任意一对不同行同邮箱即证明重复，再 <code>DISTINCT p1.email</code>——适合不想写 HAVING 时记忆。</p>
+<p class="thinking-step">5. Pandas：<code>groupby('email').size()</code> 或 <code>value_counts()</code>，保留次数 ≥ 2 的索引作为 Email 列。</p>""",
+        "code_steps": """<p class="code-step">1. 分组：<code>FROM Person GROUP BY email</code></p>
+<p class="code-step">2. 聚合过滤：<code>HAVING COUNT(*) &gt; 1</code>（「至少两次」用 &gt;1，不是 ≥2 写错成 &gt;2）</p>
+<p class="code-step">3. 输出：<code>SELECT email AS Email</code></p>
+<p class="code-step">4. 自连接备选：<code>SELECT DISTINCT p1.email AS Email FROM Person p1 JOIN Person p2 ON p1.email = p2.email AND p1.id &lt; p2.id</code></p>
+<p class="code-step">5. Pandas：<code>vc = person['email'].value_counts(); vc[vc &gt;= 2].index.to_frame(name='Email')</code></p>""",
+        "code_python": """-- 分组聚合（推荐）
+SELECT email AS Email
+FROM Person
+GROUP BY email
+HAVING COUNT(*) > 1;
+
+-- 自连接（等价）
+SELECT DISTINCT p1.email AS Email
+FROM Person AS p1
+JOIN Person AS p2
+    ON p1.email = p2.email AND p1.id < p2.id;""",
+        "code_cpp": """import pandas as pd
+
+def duplicate_emails(person: pd.DataFrame) -> pd.DataFrame:
+    counts = person["email"].value_counts()
+    dup = counts[counts >= 2].index
+    return pd.DataFrame({"Email": dup}).reset_index(drop=True)""",
+        "pitfalls": """<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 在 WHERE 里写 <code>COUNT(*) &gt; 1</code>：聚合条件应放在 <code>HAVING</code>，否则语法错误或语义不对。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 用 <code>COUNT(DISTINCT id)</code> 误判：本题 id 本就唯一，与 <code>COUNT(*)</code> 相同；别误以为要「不同 id 才算重复」而把两次同邮箱漏掉。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 自连接忘了 <code>p1.id &lt; p2.id</code>：同邮箱会配对两次且可能输出重复行；应用 DISTINCT 或 id 不等约束。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 结果列名写成 <code>email</code> 小写：判题要求 <code>Email</code> 首字母大写。</p>""",
+        "edge_cases": """<div class="edge-case">
+    <div class="edge-label">Case 1：官方示例</div>
+    a@b.com 两行 → 输出一行 a@b.com
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 2：无重复</div>
+    每个 email 仅一行 → 空结果集
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 3：同一邮箱出现三次及以上</div>
+    仍只输出该 email 一行（GROUP BY 一组一行）
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 4：多个不同邮箱各自重复</div>
+    两个邮箱各出现 ≥2 次 → 结果表两行
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 5：仅一行</div>
+    Person 表一行 → 无重复，空结果
 </div>""",
     },
 }

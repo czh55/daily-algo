@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>查找重复的电子邮箱 | 每日算法 · 变量语义法</title>
+    <link rel="stylesheet" href="../style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <header class="site-header">
+        <div class="container">
+            <a href="../index.html" class="logo">
+                <span class="logo-icon">&#x25B3;</span>
+            </a>
+            <span class="header-date">2026-12-30</span>
+        </div>
+    </header>
+
+    <main class="container">
+        <article class="problem-card">
+            <!-- 题头 -->
+            <header class="problem-header">
+                <div class="problem-meta">
+                    <span class="problem-id">#182</span>
+                    <span class="problem-type tag-sql">SQL分组聚合</span>
+                    <span class="problem-difficulty difficulty-easy">简单</span>
+                </div>
+                <h1 class="problem-title">查找重复的电子邮箱</h1>
+                <a href="https://leetcode.cn/problems/duplicate-emails/" class="problem-link" target="_blank" rel="noopener">
+                    在 LeetCode 上查看 &#8599;
+                </a>
+            </header>
+
+            <section class="section audio-section">
+                <h2 class="section-title">
+                    <span class="section-icon">&#x1F3A7;</span>
+                    语音讲解
+                </h2>
+                <p class="audio-hint">开车或通勤时可听，跟着思路走一遍</p>
+                <div class="audio-player-wrap">
+                    <audio controls preload="metadata" class="audio-player" id="audio-2026-12-30">
+                        <source src="../audio/2026-12-30.mp3" type="audio/mpeg">
+                        您的浏览器不支持音频播放
+                    </audio>
+                    <div class="playback-speed" aria-label="播放速度">
+                        <span class="speed-label">速度</span>
+                        <button type="button" class="speed-btn" onclick="setSpeed('2026-12-30', 0.75)">0.75x</button>
+                        <button type="button" class="speed-btn active" onclick="setSpeed('2026-12-30', 1)">1x</button>
+                        <button type="button" class="speed-btn" onclick="setSpeed('2026-12-30', 1.25)">1.25x</button>
+                        <button type="button" class="speed-btn" onclick="setSpeed('2026-12-30', 1.5)">1.5x</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 题目描述 -->
+            <section class="section">
+                <h2 class="section-title">
+                    <span class="section-icon">&#x1F4CB;</span>
+                    题目描述
+                </h2>
+                <div class="problem-description">
+                    <p>表 <code>Person</code>：主键 <code>id</code>，列 <code>email</code>（varchar）。每行一封电子邮件，且保证 <code>email</code> 不为 NULL、不含大写字母。</p>
+<p>返回所有<strong>出现至少两次</strong>的电子邮箱，结果列名为 <code>Email</code>，顺序任意。</p>
+                </div>
+                <div class="example-block">
+    <h4>示例 1</h4>
+    <div class="example-input">Person:<br>| id | email |<br>| 1 | a@b.com |<br>| 2 | c@d.com |<br>| 3 | a@b.com |</div>
+    <div class="example-output">| Email |<br>| a@b.com |</div>
+    <div class="example-explain">a@b.com 在 id 1 与 3 各出现一次，共两次，是重复邮箱；c@d.com 仅一行，不输出。</div>
+</div>
+            </section>
+
+            <!-- 模拟答题者思考 -->
+            <section class="section">
+                <h2 class="section-title">
+                    <span class="section-icon">&#x1F4AD;</span>
+                    模拟答题者思考
+                </h2>
+                <div class="thinking-steps">
+                    <p class="thinking-step">1. 题意是找「同一个 email 对应多行」——id 是主键，重复只能发生在 email 列上。</p>
+<p class="thinking-step">2. 暴力内心：双层循环，对每个邮箱再扫全表计数，大于 1 就记下——O(n²)；SQL 用一次扫描 + 分组统计更自然。</p>
+<p class="thinking-step">3. 经典模式：<code>GROUP BY email</code> 把相同邮箱挤成一组，<code>COUNT(*)</code> 看组大小，<code>HAVING COUNT(*) &gt; 1</code> 筛出重复组——每组输出一行 email 即可。</p>
+<p class="thinking-step">4. 等价思路是自连接 <code>p1.email = p2.email AND p1.id &lt; p2.id</code>：任意一对不同行同邮箱即证明重复，再 <code>DISTINCT p1.email</code>——适合不想写 HAVING 时记忆。</p>
+<p class="thinking-step">5. Pandas：<code>groupby('email').size()</code> 或 <code>value_counts()</code>，保留次数 ≥ 2 的索引作为 Email 列。</p>
+                </div>
+            </section>
+
+            <!-- 变量语义 -->
+            <section class="section highlight-box">
+                <h2 class="section-title">
+                    <span class="section-icon">&#x1F9E0;</span>
+                    变量语义（先读这三句再编码）
+                </h2>
+                <div class="var-semantics">
+                    <table class="var-table">
+    <thead><tr><th>变量</th><th>类型</th><th>语义（三句法）</th></tr></thead>
+    <tbody>
+    <tr><td><code>email</code></td><td>分组键</td><td><b>定义</b>：要把多行 Person 按「同一邮箱」归为一组的那列<br><b>维护</b>：题设下 email 非 NULL，可直接 GROUP BY<br><b>更新</b>：<code>SELECT email … GROUP BY email</code></td></tr>
+    <tr><td><code>cnt</code></td><td>聚合标量</td><td><b>定义</b>：每个 email 分组内的行数（同一邮箱登记了几次）<br><b>维护</b>：<code>COUNT(*)</code> 计主键 id 行数与计 * 等价<br><b>更新</b>：分组完成后在 HAVING 里与阈值比较</td></tr>
+    <tr><td><code>重复阈值</code></td><td>常量谓词</td><td><b>定义</b>：「至少两次」即计数严格大于 1<br><b>维护</b>：必须用 HAVING 写在聚合之后，不能写 WHERE COUNT(*)&gt;1（除非子查询包一层）<br><b>更新</b>：<code>HAVING COUNT(*) &gt; 1</code></td></tr>
+    <tr><td><code>Email</code></td><td>结果列</td><td><b>定义</b>：满足重复条件的邮箱字符串<br><b>维护</b>：SELECT 列表只能是分组键或聚合；此处直接选 email<br><b>更新</b>：<code>AS Email</code> 匹配 LeetCode 列名</td></tr>
+    </tbody>
+</table>
+                </div>
+            </section>
+
+            <!-- 落码步骤 -->
+            <section class="section">
+                <h2 class="section-title">
+                    <span class="section-icon">&#x2328;&#xFE0F;</span>
+                    落码步骤
+                </h2>
+                <div class="code-steps">
+                    <p class="code-step">1. 分组：<code>FROM Person GROUP BY email</code></p>
+<p class="code-step">2. 聚合过滤：<code>HAVING COUNT(*) &gt; 1</code>（「至少两次」用 &gt;1，不是 ≥2 写错成 &gt;2）</p>
+<p class="code-step">3. 输出：<code>SELECT email AS Email</code></p>
+<p class="code-step">4. 自连接备选：<code>SELECT DISTINCT p1.email AS Email FROM Person p1 JOIN Person p2 ON p1.email = p2.email AND p1.id &lt; p2.id</code></p>
+<p class="code-step">5. Pandas：<code>vc = person['email'].value_counts(); vc[vc &gt;= 2].index.to_frame(name='Email')</code></p>
+                </div>
+            </section>
+
+            <!-- 代码实现 -->
+            <section class="section">
+                <h2 class="section-title">
+                    <span class="section-icon">&#x1F4BB;</span>
+                    代码实现
+                </h2>
+                <div class="code-tabs">
+                    <button class="code-tab active" onclick="switchTab(event, 'python')">Python</button>
+                    <button class="code-tab" onclick="switchTab(event, 'cpp')">C++</button>
+                </div>
+                <div class="code-panel active" id="tab-python">
+                    <pre><code class="language-python">-- 分组聚合（推荐）
+SELECT email AS Email
+FROM Person
+GROUP BY email
+HAVING COUNT(*) &gt; 1;
+
+-- 自连接（等价）
+SELECT DISTINCT p1.email AS Email
+FROM Person AS p1
+JOIN Person AS p2
+    ON p1.email = p2.email AND p1.id &lt; p2.id;</code></pre>
+                </div>
+                <div class="code-panel" id="tab-cpp">
+                    <pre><code class="language-cpp">import pandas as pd
+
+def duplicate_emails(person: pd.DataFrame) -&gt; pd.DataFrame:
+    counts = person["email"].value_counts()
+    dup = counts[counts &gt;= 2].index
+    return pd.DataFrame({"Email": dup}).reset_index(drop=True)</code></pre>
+                </div>
+            </section>
+
+            <!-- 复杂度分析 -->
+            <section class="section">
+                <h2 class="section-title">
+                    <span class="section-icon">&#x1F4C8;</span>
+                    复杂度分析
+                </h2>
+                <div class="complexity">
+                    <div class="complexity-item">
+                        <span class="complexity-label">时间复杂度</span>
+                        <code class="complexity-value">O(n log n)（GROUP BY 需排序或哈希聚合；自连接写法最坏 O(n²)）</code>
+                    </div>
+                    <div class="complexity-item">
+                        <span class="complexity-label">空间复杂度</span>
+                        <code class="complexity-value">O(n)（分组中间状态或连接结果）</code>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 常见坑 -->
+            <section class="section pitfalls-section">
+                <h2 class="section-title">
+                    <span class="section-icon">&#x26A0;&#xFE0F;</span>
+                    常见坑
+                </h2>
+                <div class="pitfalls">
+                    <p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 在 WHERE 里写 <code>COUNT(*) &gt; 1</code>：聚合条件应放在 <code>HAVING</code>，否则语法错误或语义不对。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 用 <code>COUNT(DISTINCT id)</code> 误判：本题 id 本就唯一，与 <code>COUNT(*)</code> 相同；别误以为要「不同 id 才算重复」而把两次同邮箱漏掉。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 自连接忘了 <code>p1.id &lt; p2.id</code>：同邮箱会配对两次且可能输出重复行；应用 DISTINCT 或 id 不等约束。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 结果列名写成 <code>email</code> 小写：判题要求 <code>Email</code> 首字母大写。</p>
+                </div>
+            </section>
+
+            <!-- 边界 Case -->
+            <section class="section">
+                <h2 class="section-title">
+                    <span class="section-icon">&#x1F50D;</span>
+                    必测边界 Case
+                </h2>
+                <div class="edge-cases">
+                    <div class="edge-case">
+    <div class="edge-label">Case 1：官方示例</div>
+    a@b.com 两行 → 输出一行 a@b.com
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 2：无重复</div>
+    每个 email 仅一行 → 空结果集
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 3：同一邮箱出现三次及以上</div>
+    仍只输出该 email 一行（GROUP BY 一组一行）
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 4：多个不同邮箱各自重复</div>
+    两个邮箱各出现 ≥2 次 → 结果表两行
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 5：仅一行</div>
+    Person 表一行 → 无重复，空结果
+</div>
+                </div>
+            </section>
+        </article>
+    </main>
+
+    <footer class="site-footer">
+        <div class="container">
+            <p>每日算法 &mdash; 用变量语义法，把「看懂题」稳定转成「写出代码」</p>
+            <p class="footer-meta">基于 <a href="https://github.com/czh55/daily-algo">daily-algo</a> 项目 · Cursor Automations 自动生成</p>
+        </div>
+    </footer>
+
+    <script>
+    function switchTab(event, lang) {
+        var tabs = document.querySelectorAll('.code-tab');
+        var panels = document.querySelectorAll('.code-panel');
+        tabs.forEach(function(t) { t.classList.remove('active'); });
+        panels.forEach(function(p) { p.classList.remove('active'); });
+        event.target.classList.add('active');
+        document.getElementById('tab-' + lang).classList.add('active');
+    }
+    
+function setSpeed(dateStr, rate) {
+    var audio = document.getElementById('audio-' + dateStr);
+    if (!audio) return;
+    audio.playbackRate = rate;
+    var wrap = audio.closest('.audio-player-wrap');
+    if (!wrap) return;
+    wrap.querySelectorAll('.speed-btn').forEach(function(btn) {
+        btn.classList.remove('active');
+        if (parseFloat(btn.textContent) === rate) btn.classList.add('active');
+    });
+}
+
+    </script>
+</body>
+</html>

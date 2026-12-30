@@ -1265,5 +1265,12 @@
     "title": "超过经理收入的员工",
     "type": "SQL自连接",
     "difficulty": "简单"
+  },
+  {
+    "date": "2026-12-30",
+    "slug": "duplicate-emails",
+    "title": "查找重复的电子邮箱",
+    "type": "SQL分组聚合",
+    "difficulty": "简单"
   }
 ]
