@@ -18891,6 +18891,97 @@ def duplicate_emails(person: pd.DataFrame) -> pd.DataFrame:
     Person 表一行 → 无重复，空结果
 </div>""",
     },
+
+    "customers-who-never-order": {
+        "type": "SQL左连接",
+        "difficulty": "简单",
+        "frontend_id": "183",
+        "title": "从不订购的客户",
+        "time_complexity": "O(C + O)（哈希左连接各扫 Customers、Orders 一遍；NOT IN 子查询常为 O(C×O)）",
+        "space_complexity": "O(O)（连接侧索引或子查询中间集；结果仅为未下单客户子集）",
+        "description": """<p>表 <code>Customers</code>：主键 <code>id</code>，列 <code>name</code>（varchar），每行一名客户。</p>
+<p>表 <code>Orders</code>：主键 <code>id</code>，列 <code>customerId</code> 为指向 <code>Customers.id</code> 的外键；每行一笔订单。</p>
+<p>找出<strong>从未下过任何订单</strong>的客户，返回列名为 <code>Customers</code>（客户姓名），顺序任意。</p>""",
+        "examples": """<div class="example-block">
+    <h4>示例 1</h4>
+    <div class="example-input">Customers:<br>| id | name |<br>| 1 | Joe |<br>| 2 | Henry |<br>| 3 | Sam |<br>| 4 | Max |<br>Orders:<br>| id | customerId |<br>| 1 | 3 |<br>| 2 | 1 |</div>
+    <div class="example-output">| Customers |<br>| Henry |<br>| Max |</div>
+    <div class="example-explain">Joe（id=1）与 Sam（id=3）在 Orders 中各有一条记录；Henry、Max 的 id 从未作为 customerId 出现，故输出两人。</div>
+</div>""",
+        "var_semantics": """<table class="var-table">
+    <thead><tr><th>变量</th><th>类型</th><th>语义（三句法）</th></tr></thead>
+    <tbody>
+    <tr><td><code>c</code>（Customers 别名）</td><td>驱动表行</td><td><b>定义</b>：每一位待考察的客户，携带 <code>id</code>、<code>name</code><br><b>维护</b>：左连接时以 Customers 为左表，保证「从客户集合出发」找订单<br><b>更新</b>：仅当匹配不到任何订单行时，才把 <code>c.name</code> 写入结果</td></tr>
+    <tr><td><code>o</code>（Orders 别名）</td><td>可选匹配行</td><td><b>定义</b>：与某客户关联的订单；无订单时整行 o 侧为 NULL<br><b>维护</b>：连接键 <code>c.id = o.customerId</code>，一笔订单只挂到其下单客户<br><b>更新</b>：用 <code>o.id IS NULL</code> 判定「该客户在 Orders 中无任何行」</td></tr>
+    <tr><td><code>customerId ↔ id</code></td><td>外键连接</td><td><b>定义</b>：订单表的 <code>customerId</code> 必须等于客户表主键 <code>id</code><br><b>维护</b>：<code>LEFT JOIN Orders o ON c.id = o.customerId</code>；勿写成 <code>c.name</code> 去连<br><b>更新</b>：Orders 里多行同一 customerId 时左连接会扩行，需 DISTINCT 或改 NOT EXISTS，本题通常每人至多关心「是否存在」</td></tr>
+    <tr><td><code>Customers</code></td><td>结果列</td><td><b>定义</b>：从未下单客户的 <code>name</code><br><b>维护</b>：过滤条件在连接之后：<code>WHERE o.id IS NULL</code><br><b>更新</b>：<code>SELECT c.name AS Customers</code></td></tr>
+    </tbody>
+</table>""",
+        "thinking_steps": """<p class="thinking-step">1. 题意是「在 Customers 里，但 id 从未出现在 Orders.customerId 里」——集合论上是 Customers 减去「下过单的人」。</p>
+<p class="thinking-step">2. 暴力内心：对每个客户，扫整张 Orders 看有没有 <code>customerId = 客户.id</code>，没有就输出名字——O(C×O)，正确但慢。</p>
+<p class="thinking-step">3. 经典反连接：Customers <strong>LEFT JOIN</strong> Orders ON id = customerId，再保留 <code>Orders.id IS NULL</code> 的行——有订单时右表主键非空，从未下单则右表整行匹配不上，主键为 NULL。</p>
+<p class="thinking-step">4. 等价写法：<code>WHERE id NOT IN (SELECT customerId FROM Orders)</code> 或 <code>NOT EXISTS (SELECT 1 FROM Orders o WHERE o.customerId = c.id)</code>；注意 NOT IN 在子查询含 NULL 时的三值逻辑坑，本题 customerId 一般非 NULL。</p>
+<p class="thinking-step">5. Pandas：<code>customers[~customers['id'].isin(orders['customerId'])]</code> 或 left merge 后筛 orders 侧为空。</p>""",
+        "code_steps": """<p class="code-step">1. 左表：<code>FROM Customers AS c</code></p>
+<p class="code-step">2. 左连接：<code>LEFT JOIN Orders AS o ON c.id = o.customerId</code></p>
+<p class="code-step">3. 反连接过滤：<code>WHERE o.id IS NULL</code>（任意 Orders 列 IS NULL 均可，主键最稳妥）</p>
+<p class="code-step">4. 输出：<code>SELECT c.name AS Customers</code></p>
+<p class="code-step">5. 子查询备选：<code>SELECT name AS Customers FROM Customers WHERE id NOT IN (SELECT customerId FROM Orders)</code></p>
+<p class="code-step">6. Pandas：<code>ordered = set(orders['customerId']); customers[~customers['id'].isin(ordered)][['name']].rename(columns={'name':'Customers'})</code></p>""",
+        "code_python": """-- 左连接反连接（推荐）
+SELECT c.name AS Customers
+FROM Customers AS c
+LEFT JOIN Orders AS o
+    ON c.id = o.customerId
+WHERE o.id IS NULL;
+
+-- NOT EXISTS（等价，多订单不重复行）
+SELECT c.name AS Customers
+FROM Customers AS c
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM Orders AS o
+    WHERE o.customerId = c.id
+);
+
+-- NOT IN（需注意子查询中 NULL）
+SELECT name AS Customers
+FROM Customers
+WHERE id NOT IN (SELECT customerId FROM Orders);""",
+        "code_cpp": """import pandas as pd
+
+def find_customers(customers: pd.DataFrame, orders: pd.DataFrame) -> pd.DataFrame:
+  if orders.empty:
+    names = customers["name"]
+  else:
+    ordered = orders["customerId"].unique()
+    names = customers.loc[~customers["id"].isin(ordered), "name"]
+  return pd.DataFrame({"Customers": names}).reset_index(drop=True)""",
+        "pitfalls": """<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 用 <strong>INNER JOIN</strong> 再猜谁没出现：内连接只列出<strong>下过单</strong>的人，题意相反。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> LEFT JOIN 后忘记 <code>WHERE o.id IS NULL</code>：会输出所有客户（含 Joe、Sam），且同一客户多订单会重复行。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 连接键写成 <code>c.id = o.id</code>（订单主键对客户主键）：匹配语义错误，结果几乎全空或全错。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> <code>NOT IN</code> 子查询若含 NULL 的 <code>customerId</code>：整句谓词可能变 UNKNOWN，意外空结果；可用 NOT EXISTS 规避。</p>""",
+        "edge_cases": """<div class="edge-case">
+    <div class="edge-label">Case 1：官方示例</div>
+    Henry、Max 从未出现在 Orders.customerId
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 2：Orders 为空表</div>
+    所有客户均未下单 → 输出全部 Customers.name
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 3：每位客户至少一单</div>
+    结果为空集
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 4：同一客户多笔订单</div>
+    LEFT JOIN 会产生多行，须 <code>WHERE o.id IS NULL</code> 或 DISTINCT / NOT EXISTS，避免把「下过单」的人误留
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 5：仅一名客户且未下单</div>
+    单行 Customers，Orders 空 → 输出该客户一行
+</div>""",
+    },
 }
 
 

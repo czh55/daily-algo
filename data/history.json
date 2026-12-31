@@ -1272,5 +1272,12 @@
     "title": "查找重复的电子邮箱",
     "type": "SQL分组聚合",
     "difficulty": "简单"
+  },
+  {
+    "date": "2026-12-31",
+    "slug": "customers-who-never-order",
+    "title": "从不订购的客户",
+    "type": "SQL左连接",
+    "difficulty": "简单"
   }
 ]

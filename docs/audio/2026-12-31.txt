@@ -1,0 +1,88 @@
+欢迎收听每日算法语音讲解。今天是第 183 题，从不订购的客户。题型是SQL左连接，难度简单。本次讲解预计时长 约 9 到 10 分钟，共 7 个部分。内容结构如下：第一，题面描述和输入输出示例；第二，思考过程，共 5 步；第三，变量语义，共 4 个核心变量；第四，落码步骤，共 6 步；第五，时间与空间复杂度；第六，常见坑点，共 4 条；第七，边界情况，共 5 条。好，我们开始。
+
+题目描述。表 Customers：主键 id，列 name（varchar），每行一名客户。
+表 Orders：主键 id，列 customerId 为指向 Customers.id 的外键；每行一笔订单。
+找出从未下过任何订单的客户，返回列名为 Customers（客户姓名），顺序任意。
+
+示例。示例 1
+
+    Customers:
+| id | name |
+| 1 | Joe |
+| 2 | Henry |
+| 3 | Sam |
+| 4 | Max |
+Orders:
+| id | customerId |
+| 1 | 3 |
+| 2 | 1 |
+
+先模拟答题者的思考过程，从暴力解法出发，找到重复劳动，再推导优化方向。
+
+1. 题意是「在 Customers 里，但 id 从未出现在 Orders.customerId 里」——集合论上是 Customers 减去「下过单的人」。
+
+2. 暴力内心：对每个客户，扫整张 Orders 看有没有 customerId = 客户.id，没有就输出名字——O(C×O)，正确但慢。
+
+3. 经典反连接：Customers LEFT JOIN Orders ON id = customerId，再保留 Orders.id IS NULL 的行——有订单时右表主键非空，从未下单则右表整行匹配不上，主键为 NULL。
+
+4. 等价写法：WHERE id NOT IN (SELECT customerId FROM Orders) 或 NOT EXISTS (SELECT 1 FROM Orders o WHERE o.customerId = c.id)；注意 NOT IN 在子查询含 NULL 时的三值逻辑坑，本题 customerId 一般非 NULL。
+
+5. Pandas：customers[~customers['id'].isin(orders['customerId'])] 或 left merge 后筛 orders 侧为空。
+
+接下来是变量语义，先理解每个变量的定义、维护和更新，再开始编码。
+
+变量 c（Customers 别名），类型 驱动表行。定义：每一位待考察的客户，携带 id、name
+维护：左连接时以 Customers 为左表，保证「从客户集合出发」找订单
+更新：仅当匹配不到任何订单行时，才把 c.name 写入结果
+
+变量 o（Orders 别名），类型 可选匹配行。定义：与某客户关联的订单；无订单时整行 o 侧为 NULL
+维护：连接键 c.id = o.customerId，一笔订单只挂到其下单客户
+更新：用 o.id IS NULL 判定「该客户在 Orders 中无任何行」
+
+变量 customerId ↔ id，类型 外键连接。定义：订单表的 customerId 必须等于客户表主键 id
+维护：LEFT JOIN Orders o ON c.id = o.customerId；勿写成 c.name 去连
+更新：Orders 里多行同一 customerId 时左连接会扩行，需 DISTINCT 或改 NOT EXISTS，本题通常每人至多关心「是否存在」
+
+变量 Customers，类型 结果列。定义：从未下单客户的 name
+维护：过滤条件在连接之后：WHERE o.id IS NULL
+更新：SELECT c.name AS Customers
+
+落码步骤如下。
+
+1. 左表：FROM Customers AS c
+
+2. 左连接：LEFT JOIN Orders AS o ON c.id = o.customerId
+
+3. 反连接过滤：WHERE o.id IS NULL（任意 Orders 列 IS NULL 均可，主键最稳妥）
+
+4. 输出：SELECT c.name AS Customers
+
+5. 子查询备选：SELECT name AS Customers FROM Customers WHERE id NOT IN (SELECT customerId FROM Orders)
+
+6. Pandas：ordered = set(orders['customerId']); customers[~customers['id'].isin(ordered)][['name']].rename(columns={'name':'Customers'})
+
+复杂度分析。时间复杂度 O(C + O)（哈希左连接各扫 Customers、Orders 一遍；NOT IN 子查询常为 O(C×O)），空间复杂度 O(O)（连接侧索引或子查询中间集；结果仅为未下单客户子集）。
+
+常见坑点，请注意。
+
+&#x2757; 用 INNER JOIN 再猜谁没出现：内连接只列出下过单的人，题意相反。
+
+&#x2757; LEFT JOIN 后忘记 WHERE o.id IS NULL：会输出所有客户（含 Joe、Sam），且同一客户多订单会重复行。
+
+&#x2757; 连接键写成 c.id = o.id（订单主键对客户主键）：匹配语义错误，结果几乎全空或全错。
+
+&#x2757; NOT IN 子查询若含 NULL 的 customerId：整句谓词可能变 UNKNOWN，意外空结果；可用 NOT EXISTS 规避。
+
+必测的边界情况。
+
+Case 1：官方示例
+
+Case 2：Orders 为空表
+
+Case 3：每位客户至少一单
+
+Case 4：同一客户多笔订单
+
+Case 5：仅一名客户且未下单
+
+讲解完毕。建议回到网页查看完整代码实现，动手写一遍加深理解。祝学习顺利！
