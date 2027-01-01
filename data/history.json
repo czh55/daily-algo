@@ -1279,5 +1279,12 @@
     "title": "从不订购的客户",
     "type": "SQL左连接",
     "difficulty": "简单"
+  },
+  {
+    "date": "2027-01-01",
+    "slug": "department-highest-salary",
+    "title": "部门工资最高的员工",
+    "type": "SQL分组聚合",
+    "difficulty": "中等"
   }
 ]

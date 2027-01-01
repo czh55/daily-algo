@@ -1,0 +1,98 @@
+欢迎收听每日算法语音讲解。今天是第 184 题，部门工资最高的员工。题型是SQL分组聚合，难度中等。本次讲解预计时长 约 11 到 12 分钟，共 7 个部分。内容结构如下：第一，题面描述和输入输出示例；第二，思考过程，共 6 步；第三，变量语义，共 5 个核心变量；第四，落码步骤，共 7 步；第五，时间与空间复杂度；第六，常见坑点，共 4 条；第七，边界情况，共 5 条。好，我们开始。
+
+题目描述。表 Employee：主键 id，列 name、salary、departmentId（外键指向 Department.id），每行一名员工。
+表 Department：主键 id，列 name（部门名）。
+查出每个部门中工资最高的员工，返回列 Department、Employee、Salary，顺序任意。
+同一部门若有多人并列最高薪，每人都应输出一行（见示例 IT 部门 Jim 与 Max）。
+
+示例。示例 1
+
+    Employee:
+| id | name | salary | departmentId |
+| 1 | Joe | 70000 | 1 |
+| 2 | Jim | 90000 | 1 |
+| 3 | Henry | 80000 | 2 |
+| 4 | Sam | 60000 | 2 |
+| 5 | Max | 90000 | 1 |
+Department:
+| id | name |
+| 1 | IT |
+| 2 | Sales |
+
+先模拟答题者的思考过程，从暴力解法出发，找到重复劳动，再推导优化方向。
+
+1. 输出要三列：部门名、员工名、工资——Employee 只有 departmentId，必须 JOIN Department 换部门名。
+
+2. 暴力内心：对每个部门，扫全体 Employee 找 MAX(salary)，再扫一遍输出该部门薪水上限的所有员工——两次全表扫描，正确。
+
+3. 收敛为「部门最高薪表」：子查询 GROUP BY departmentId + MAX(salary)，再 JOIN Employee e ON e.departmentId = t.departmentId AND e.salary = t.max_sal，一次连接完成过滤；并列最高时多行自然留下。
+
+4. 复合键写法：WHERE (departmentId, salary) IN (SELECT departmentId, MAX(salary) … GROUP BY departmentId)，语义相同，注意部分引擎对 IN+聚合子查询的优化差异。
+
+5. 窗口写法：按 departmentId 分区、salary 降序 DENSE_RANK()，外层 rk = 1——与 #178 同属窗口族，本题分区键是部门而非全表。
+
+6. 易错：只取 LIMIT 1 每部门会丢掉并列最高者（如 Max）；必须用 MAX 回连或 rank=1 保留全部并列行。
+
+接下来是变量语义，先理解每个变量的定义、维护和更新，再开始编码。
+
+变量 departmentId，类型 分组键。定义：员工所属部门 id，与 Department 主键对齐
+维护：子查询 GROUP BY departmentId 只求各部门内的最高薪，不跨部门比较
+更新：回连 Employee 时用 e.departmentId = t.departmentId 把员工钉回其部门
+
+变量 max_sal / MAX(salary)，类型 聚合标量。定义：每个 departmentId 分组内薪水的上界
+维护：SELECT departmentId, MAX(salary) FROM Employee GROUP BY departmentId 每组一行
+更新：与 Employee 行匹配 e.salary = max_sal，保留「该部门最高档」上的所有员工（含并列）
+
+变量 d（Department），类型 维度表。定义：部门 id 到部门名称的映射
+维护：JOIN Department d ON e.departmentId = d.id
+更新：d.name AS Department 输出人类可读部门名，勿直接输出 departmentId
+
+变量 e（Employee），类型 事实表行。定义：待筛选员工，携带 name、salary、departmentId
+维护：在知晓本部门最高薪后，只投影 salary 达标的行
+更新：e.name AS Employee、e.salary AS Salary
+
+变量 rk（窗口法可选），类型 INT / 排名。定义：员工在其 departmentId 分区内按 salary 降序的名次
+维护：DENSE_RANK() OVER (PARTITION BY departmentId ORDER BY salary DESC)，并列最高薪共享 rk=1
+更新：WHERE rk = 1 等价于「工资等于本部门 MAX」
+
+落码步骤如下。
+
+1. 各部门最高薪：SELECT departmentId, MAX(salary) AS max_sal FROM Employee GROUP BY departmentId
+
+2. 回连员工：FROM Employee e JOIN (…子查询…) t ON e.departmentId = t.departmentId AND e.salary = t.max_sal
+
+3. 补部门名：JOIN Department d ON e.departmentId = d.id
+
+4. 输出：SELECT d.name AS Department, e.name AS Employee, e.salary AS Salary
+
+5. IN 备选：WHERE (e.departmentId, e.salary) IN (SELECT departmentId, MAX(salary) FROM Employee GROUP BY departmentId) 再 JOIN Department
+
+6. 窗口：DENSE_RANK() OVER (PARTITION BY departmentId ORDER BY salary DESC) = 1 后选三列
+
+7. Pandas：对 Employee 按 departmentId 算 max，merge 后筛 salary 等于 max，再 merge Department 取名
+
+复杂度分析。时间复杂度 O(E + D)（扫 Employee 做分组 MAX 为 O(E)；与 Department 连接为 O(E)；窗口写法同为 O(E log E) 量级排序），空间复杂度 O(E)（部门最高薪子查询至多 E 行；窗口函数需按部门排序的临时空间）。
+
+常见坑点，请注意。
+
+&#x2757; 每部门 ORDER BY salary DESC LIMIT 1：并列最高薪只留一人，会漏掉官方示例中的 Max。
+
+&#x2757; 子查询只 SELECT MAX(salary) 不带 departmentId 就回连：会把「全局最高薪」误匹配到所有部门员工。
+
+&#x2757; 忘记 JOIN Department：输出 departmentId 数字而非 Department 部门名，列名也不符题面。
+
+&#x2757; 用 ROW_NUMBER() 并列时只随机留一行：题面要所有最高薪员工，应用 MAX 回连或 DENSE_RANK/RANK 且 rk = 1。
+
+必测的边界情况。
+
+Case 1：官方示例
+
+Case 2：某部门仅一名员工
+
+Case 3：全部门同薪
+
+Case 4：单部门多员工互异薪
+
+Case 5：Department 与 Employee 外键一致
+
+讲解完毕。建议回到网页查看完整代码实现，动手写一遍加深理解。祝学习顺利！

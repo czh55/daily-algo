@@ -18982,6 +18982,133 @@ def find_customers(customers: pd.DataFrame, orders: pd.DataFrame) -> pd.DataFram
     单行 Customers，Orders 空 → 输出该客户一行
 </div>""",
     },
+
+    "department-highest-salary": {
+        "type": "SQL分组聚合",
+        "difficulty": "中等",
+        "frontend_id": "184",
+        "title": "部门工资最高的员工",
+        "time_complexity": "O(E + D)（扫 Employee 做分组 MAX 为 O(E)；与 Department 连接为 O(E)；窗口写法同为 O(E log E) 量级排序）",
+        "space_complexity": "O(E)（部门最高薪子查询至多 E 行；窗口函数需按部门排序的临时空间）",
+        "description": """<p>表 <code>Employee</code>：主键 <code>id</code>，列 <code>name</code>、<code>salary</code>、<code>departmentId</code>（外键指向 Department.id），每行一名员工。</p>
+<p>表 <code>Department</code>：主键 <code>id</code>，列 <code>name</code>（部门名）。</p>
+<p>查出<strong>每个部门中工资最高</strong>的员工，返回列 <code>Department</code>、<code>Employee</code>、<code>Salary</code>，顺序任意。</p>
+<p>同一部门若有多人并列最高薪，<strong>每人都应输出一行</strong>（见示例 IT 部门 Jim 与 Max）。</p>""",
+        "examples": """<div class="example-block">
+    <h4>示例 1</h4>
+    <div class="example-input">Employee:<br>| id | name | salary | departmentId |<br>| 1 | Joe | 70000 | 1 |<br>| 2 | Jim | 90000 | 1 |<br>| 3 | Henry | 80000 | 2 |<br>| 4 | Sam | 60000 | 2 |<br>| 5 | Max | 90000 | 1 |<br>Department:<br>| id | name |<br>| 1 | IT |<br>| 2 | Sales |</div>
+    <div class="example-output">| Department | Employee | Salary |<br>| IT | Jim | 90000 |<br>| Sales | Henry | 80000 |<br>| IT | Max | 90000 |</div>
+    <div class="example-explain">IT 最高薪 90000，Jim 与 Max 并列；Sales 最高 80000 仅 Henry。Joe、Sam 低于本部门最高，不输出。</div>
+</div>""",
+        "var_semantics": """<table class="var-table">
+    <thead><tr><th>变量</th><th>类型</th><th>语义（三句法）</th></tr></thead>
+    <tbody>
+    <tr><td><code>departmentId</code></td><td>分组键</td><td><b>定义</b>：员工所属部门 id，与 Department 主键对齐<br><b>维护</b>：子查询 <code>GROUP BY departmentId</code> 只求各部门内的最高薪，不跨部门比较<br><b>更新</b>：回连 Employee 时用 <code>e.departmentId = t.departmentId</code> 把员工钉回其部门</td></tr>
+    <tr><td><code>max_sal</code> / <code>MAX(salary)</code></td><td>聚合标量</td><td><b>定义</b>：每个 departmentId 分组内薪水的上界<br><b>维护</b>：<code>SELECT departmentId, MAX(salary) FROM Employee GROUP BY departmentId</code> 每组一行<br><b>更新</b>：与 Employee 行匹配 <code>e.salary = max_sal</code>，保留「该部门最高档」上的所有员工（含并列）</td></tr>
+    <tr><td><code>d</code>（Department）</td><td>维度表</td><td><b>定义</b>：部门 id 到部门名称的映射<br><b>维护</b>：<code>JOIN Department d ON e.departmentId = d.id</code><br><b>更新</b>：<code>d.name AS Department</code> 输出人类可读部门名，勿直接输出 departmentId</td></tr>
+    <tr><td><code>e</code>（Employee）</td><td>事实表行</td><td><b>定义</b>：待筛选员工，携带 name、salary、departmentId<br><b>维护</b>：在知晓本部门最高薪后，只投影 salary 达标的行<br><b>更新</b>：<code>e.name AS Employee</code>、<code>e.salary AS Salary</code></td></tr>
+    <tr><td><code>rk</code>（窗口法可选）</td><td>INT / 排名</td><td><b>定义</b>：员工在其 departmentId 分区内按 salary 降序的名次<br><b>维护</b>：<code>DENSE_RANK() OVER (PARTITION BY departmentId ORDER BY salary DESC)</code>，并列最高薪共享 rk=1<br><b>更新</b>：<code>WHERE rk = 1</code> 等价于「工资等于本部门 MAX」</td></tr>
+    </tbody>
+</table>""",
+        "thinking_steps": """<p class="thinking-step">1. 输出要三列：部门名、员工名、工资——Employee 只有 departmentId，必须 JOIN Department 换部门名。</p>
+<p class="thinking-step">2. 暴力内心：对每个部门，扫全体 Employee 找 MAX(salary)，再扫一遍输出该部门薪水上限的所有员工——两次全表扫描，正确。</p>
+<p class="thinking-step">3. 收敛为「部门最高薪表」：子查询 <code>GROUP BY departmentId</code> + <code>MAX(salary)</code>，再 <code>JOIN Employee e ON e.departmentId = t.departmentId AND e.salary = t.max_sal</code>，一次连接完成过滤；并列最高时多行自然留下。</p>
+<p class="thinking-step">4. 复合键写法：<code>WHERE (departmentId, salary) IN (SELECT departmentId, MAX(salary) … GROUP BY departmentId)</code>，语义相同，注意部分引擎对 IN+聚合子查询的优化差异。</p>
+<p class="thinking-step">5. 窗口写法：按 departmentId 分区、salary 降序 <code>DENSE_RANK()</code>，外层 <code>rk = 1</code>——与 #178 同属窗口族，本题分区键是部门而非全表。</p>
+<p class="thinking-step">6. 易错：只取 <code>LIMIT 1</code> 每部门会丢掉并列最高者（如 Max）；必须用 MAX 回连或 rank=1 保留全部并列行。</p>""",
+        "code_steps": """<p class="code-step">1. 各部门最高薪：<code>SELECT departmentId, MAX(salary) AS max_sal FROM Employee GROUP BY departmentId</code></p>
+<p class="code-step">2. 回连员工：<code>FROM Employee e JOIN (…子查询…) t ON e.departmentId = t.departmentId AND e.salary = t.max_sal</code></p>
+<p class="code-step">3. 补部门名：<code>JOIN Department d ON e.departmentId = d.id</code></p>
+<p class="code-step">4. 输出：<code>SELECT d.name AS Department, e.name AS Employee, e.salary AS Salary</code></p>
+<p class="code-step">5. IN 备选：<code>WHERE (e.departmentId, e.salary) IN (SELECT departmentId, MAX(salary) FROM Employee GROUP BY departmentId)</code> 再 JOIN Department</p>
+<p class="code-step">6. 窗口：<code>DENSE_RANK() OVER (PARTITION BY departmentId ORDER BY salary DESC) = 1</code> 后选三列</p>
+<p class="code-step">7. Pandas：对 Employee 按 departmentId 算 max，merge 后筛 salary 等于 max，再 merge Department 取名</p>""",
+        "code_python": """-- 分组 MAX + 回连（推荐）
+SELECT
+    d.name AS Department,
+    e.name AS Employee,
+    e.salary AS Salary
+FROM Employee AS e
+JOIN Department AS d
+    ON e.departmentId = d.id
+JOIN (
+    SELECT departmentId, MAX(salary) AS max_sal
+    FROM Employee
+    GROUP BY departmentId
+) AS t
+    ON e.departmentId = t.departmentId
+   AND e.salary = t.max_sal;
+
+-- 复合 IN（等价）
+SELECT
+    d.name AS Department,
+    e.name AS Employee,
+    e.salary AS Salary
+FROM Employee AS e
+JOIN Department AS d
+    ON e.departmentId = d.id
+WHERE (e.departmentId, e.salary) IN (
+    SELECT departmentId, MAX(salary)
+    FROM Employee
+    GROUP BY departmentId
+);
+
+-- MySQL 8+：窗口函数
+SELECT Department, Employee, Salary
+FROM (
+    SELECT
+        d.name AS Department,
+        e.name AS Employee,
+        e.salary AS Salary,
+        DENSE_RANK() OVER (
+            PARTITION BY e.departmentId
+            ORDER BY e.salary DESC
+        ) AS rk
+    FROM Employee AS e
+    JOIN Department AS d ON e.departmentId = d.id
+) AS x
+WHERE rk = 1;""",
+        "code_cpp": """import pandas as pd
+
+def department_highest_salary(
+    employee: pd.DataFrame, department: pd.DataFrame
+) -> pd.DataFrame:
+    max_sal = employee.groupby("departmentId", as_index=False)["salary"].max()
+    max_sal = max_sal.rename(columns={"salary": "max_sal"})
+    top = employee.merge(max_sal, on="departmentId")
+    top = top[top["salary"] == top["max_sal"]].drop(columns="max_sal")
+    out = top.merge(department, left_on="departmentId", right_on="id")
+    return (
+        out.rename(
+            columns={"name_x": "Employee", "name_y": "Department", "salary": "Salary"}
+        )[["Department", "Employee", "Salary"]]
+        .reset_index(drop=True)
+    )""",
+        "pitfalls": """<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 每部门 <code>ORDER BY salary DESC LIMIT 1</code>：并列最高薪只留一人，会漏掉官方示例中的 Max。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 子查询只 <code>SELECT MAX(salary)</code> 不带 <code>departmentId</code> 就回连：会把「全局最高薪」误匹配到所有部门员工。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 忘记 JOIN Department：输出 <code>departmentId</code> 数字而非 <code>Department</code> 部门名，列名也不符题面。</p>
+<p class="pitfall-item"><span class="pitfall-icon">&#x2757;</span> 用 <code>ROW_NUMBER()</code> 并列时只随机留一行：题面要<strong>所有</strong>最高薪员工，应用 MAX 回连或 <code>DENSE_RANK/RANK</code> 且 <code>rk = 1</code>。</p>""",
+        "edge_cases": """<div class="edge-case">
+    <div class="edge-label">Case 1：官方示例</div>
+    IT 两人 90000、Sales 一人 80000 → 三行
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 2：某部门仅一名员工</div>
+    该员工即最高薪 → 输出一行
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 3：全部门同薪</div>
+    某部门两人 salary 均为 50000 → 两行均输出
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 4：单部门多员工互异薪</div>
+    只输出 MAX 那一人（或多人若并列）
+</div>
+<div class="edge-case">
+    <div class="edge-label">Case 5：Department 与 Employee 外键一致</div>
+    每行 departmentId 均能在 Department 找到 id，否则 INNER JOIN 会丢行（本题数据保证有效）
+</div>""",
+    },
 }
 
 
